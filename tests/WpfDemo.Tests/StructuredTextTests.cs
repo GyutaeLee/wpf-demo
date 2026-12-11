@@ -84,10 +84,12 @@ public sealed class StructuredTextTests
         finally { directory.Delete(recursive: true); }
     }
 
-    [TestMethod]
-    public async Task SnapshotFailureKeepsLocalCasesAvailableAndRetryUsesTheSnapshotInput()
+    [DataTestMethod]
+    [DataRow(false)]
+    [DataRow(true)]
+    public async Task SnapshotFailureKeepsLocalCasesAvailableAndRetryUsesTheSnapshotInput(bool invalidPayload)
     {
-        using var handler = new SnapshotHandler();
+        using var handler = new SnapshotHandler(invalidPayload);
         using var client = new HttpClient(handler);
         var model = new StEditorViewModel(new HttpSimulatorApi("http://127.0.0.1", client));
         var document = Example();
@@ -128,16 +130,22 @@ public sealed class StructuredTextTests
 
     private sealed class SnapshotHandler : HttpMessageHandler
     {
+        private readonly bool _invalidPayload;
         private int _requests;
+
+        public SnapshotHandler(bool invalidPayload) => _invalidPayload = invalidPayload;
+
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
             Assert.AreEqual("/api/simulator/snapshot", request.RequestUri.AbsolutePath);
-            if (++_requests == 1) return Task.FromResult(new HttpResponseMessage(HttpStatusCode.ServiceUnavailable));
+            var first = ++_requests == 1;
+            if (first && !_invalidPayload) return Task.FromResult(new HttpResponseMessage(HttpStatusCode.ServiceUnavailable));
 
+            var timestamp = first ? "invalid" : "2026-12-11T00:00:05.0000000Z";
             return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
             {
                 Content = new StringContent(
-                    """{"capturedAtUtc":"2026-12-11T00:00:05.0000000Z","inputs":[{"signalId":"room.temperature","integer":30,"boolean":null},{"signalId":"room.enabled","integer":null,"boolean":true}]}""",
+                    $$"""{"capturedAtUtc":"{{timestamp}}","inputs":[{"signalId":"room.temperature","integer":30,"boolean":null},{"signalId":"room.enabled","integer":null,"boolean":true}]}""",
                     Encoding.UTF8, "application/json")
             });
         }

@@ -180,7 +180,7 @@ namespace WpfDemo.StructuredText
                 var utc = DateTimeOffset.Parse(_snapshot.CapturedAtUtc, CultureInfo.InvariantCulture).ToUniversalTime();
                 _snapshotStatus = $"가상 입력 받음 · {utc:HH:mm:ss} UTC";
             }
-            catch (Exception error) when (error is HttpRequestException || error is IOException ||
+            catch (Exception error) when (error is HttpRequestException || error is IOException || error is InvalidDataException ||
                 error is OperationCanceledException || error is SerializationException)
             {
                 _snapshotStatus = "가상 입력을 가져오지 못했습니다. 다시 시도해 주세요.";

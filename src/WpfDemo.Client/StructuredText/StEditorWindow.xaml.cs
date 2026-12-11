@@ -97,7 +97,7 @@ namespace WpfDemo.StructuredText
         private void RunFileAction(string action, Action run)
         {
             try { run(); }
-            catch (Exception error) when (error is IOException || error is UnauthorizedAccessException ||
+            catch (Exception error) when (error is IOException || error is InvalidDataException || error is UnauthorizedAccessException ||
                 error is SerializationException || error is System.Text.DecoderFallbackException ||
                 error is System.Text.EncoderFallbackException)
             {
