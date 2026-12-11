@@ -695,8 +695,9 @@ function Enter-StProjectPath {
     param([string]$Title, [string]$Path, [int]$ProcessId)
     $dialog = Wait-ForNamedWindow $Title $ProcessId
     try {
-        Invoke-WinApp -Arguments @('ui', 'set-value', '1148', $Path, '-w', $dialog, '--type', 'Edit')
-        Invoke-WinApp -Arguments @('ui', 'invoke', '1', '-w', $dialog, '--type', 'Button', '--class-name', 'Button')
+        # The native dialog exposes its filename edit as 1001 and its confirmation button as IDOK (1).
+        Invoke-WinApp -Arguments @('ui', 'set-value', '1001', $Path, '-w', $dialog)
+        Invoke-WinApp -Arguments @('ui', 'invoke', '1', '-w', $dialog)
     } catch {
         & winapp ui inspect -w $dialog --interactive | Write-Host
         throw
