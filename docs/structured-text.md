@@ -17,10 +17,12 @@
 
 괄호와 `NOT`을 먼저 처리하고, 관계 비교, 동등 비교, `AND`, `OR` 순으로 묶습니다. 괄호 안팎의 각 우선순위 단계에서 관계 비교와 동등 비교는 각각 한 번 지원합니다. [ST 연산자 우선순위 참고](https://content.helpme-codesys.com/en/CODESYS%20Development%20System/_cds_st_expressions.html)
 
+저장 형식의 크기 제한은 JSON과 ST 파일 각각 256 KiB, `.stproj` 패키지 전체 576 KiB입니다.
+
 검증 범위는 이 문법을 사용하는 개인 학습용 편집기와 가상 입출력의 1회 평가입니다. 실제 PLC 실행, 주기 및 상태 유지, 산업용 프로토콜 구현과 표준 적합성 검증은 별도 범위입니다. [IEC 61131-3 공개 설명](https://webstore.iec.ch/en/publication/68533)
 
 ## 확인 방법
 
 - [단위 및 화면 상태 테스트](../tests/WpfDemo.Tests/StructuredTextTests.cs)는 경계값, 구문·참조·타입 진단 위치, 끊어진 신호 연결의 수정, 프로젝트 재열기, API 실패와 재시도를 확인합니다.
 - [API 통합 테스트](../tests/WpfDemo.Tests/ApiIntegrationTests.cs)는 실제 로컬 API 계약을 편집기의 HTTP 클라이언트로 읽습니다.
-- Windows용 빌드로 `pwsh -File scripts/Start-Demo.ps1 -Scenario StructuredText`를 실행하면 계산값 변경, 오류 위치 이동, 저장·재열기, API 중단 중 로컬 평가와 재연결 후 스냅샷 평가를 자동 확인합니다. 재열기는 WPF 창에서 저장한 `.stproj`를 새 앱 프로세스의 인자로 전달해 검사합니다. [통과한 Windows 실행](https://github.com/GyutaeLee/wpf-demo/actions/runs/48831112069)
+- Windows용 빌드로 `pwsh -File scripts/Start-Demo.ps1 -Scenario StructuredText`를 실행하면 계산값 변경, 오류 위치 이동, 저장·재열기, API 중단 중 로컬 평가와 재연결 후 스냅샷 평가를 자동 확인합니다. 재열기는 WPF 창에서 저장한 `.stproj`를 새 앱 프로세스의 인자로 전달해 검사합니다. [통과한 Windows 전체 실행](https://github.com/GyutaeLee/wpf-demo/actions/runs/48837640836)
