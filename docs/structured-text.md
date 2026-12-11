@@ -21,4 +21,4 @@
 
 - [단위 및 화면 상태 테스트](../tests/WpfDemo.Tests/StructuredTextTests.cs)는 경계값, 구문·참조·타입 진단 위치, 끊어진 신호 연결의 수정, 프로젝트 재열기, API 실패와 재시도를 확인합니다.
 - [API 통합 테스트](../tests/WpfDemo.Tests/ApiIntegrationTests.cs)는 실제 로컬 API 계약을 편집기의 HTTP 클라이언트로 읽습니다.
-- Windows용 빌드로 `pwsh -File scripts/Start-Demo.ps1 -Scenario StructuredText`를 실행하면 계산값 변경, 오류 위치 이동, 저장·재열기, API 중단 중 로컬 평가와 재연결 후 스냅샷 평가를 자동 확인합니다.
+- Windows용 빌드로 `pwsh -File scripts/Start-Demo.ps1 -Scenario StructuredText`를 실행하면 계산값 변경, 오류 위치 이동, 저장·재열기, API 중단 중 로컬 평가와 재연결 후 스냅샷 평가를 자동 확인합니다. 재열기는 WPF 창에서 저장한 `.stproj`를 새 앱 프로세스의 인자로 전달해 검사합니다. [통과한 Windows 실행](https://github.com/GyutaeLee/wpf-demo/actions/runs/48831112069)
