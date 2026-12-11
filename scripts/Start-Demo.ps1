@@ -708,8 +708,9 @@ function Enter-StProjectPath {
     param([string]$Title, [string]$Path, [int]$ProcessId)
     $dialog = Wait-ForNamedWindow $Title $ProcessId
     try {
-        # The standard dialog exposes its filename edit as 1001.
-        Invoke-WinApp -Arguments @('ui', 'set-value', '1001', $Path, '-w', $dialog)
+        # Setting the child edit alone leaves the shell dialog's selected filename unchanged.
+        Invoke-WinApp -Arguments @('ui', 'set-value', 'FileNameControlHost', $Path, '-w', $dialog)
+        Invoke-WinApp -Arguments @('ui', 'send-keys', 'end space backspace', '--target', '1001', '-w', $dialog)
         Wait-StValue $dialog '1001' $Path
         if (-not [DemoWindowApi]::ConfirmFileDialog([IntPtr]::new([long]$dialog))) {
             throw "Could not submit file dialog: $Title"
