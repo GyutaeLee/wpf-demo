@@ -694,9 +694,13 @@ function Wait-ForNamedWindow {
 function Enter-StProjectPath {
     param([string]$Title, [string]$Path, [int]$ProcessId)
     $dialog = Wait-ForNamedWindow $Title $ProcessId
-    Invoke-WinApp -Arguments @('ui', 'send-keys', 'ctrl+a', '-w', $dialog, '--via', 'send-input')
-    Invoke-WinApp -Arguments @('ui', 'send-keys', $Path, '--verbatim', '-w', $dialog, '--via', 'send-input')
-    Invoke-WinApp -Arguments @('ui', 'send-keys', 'enter', '-w', $dialog, '--via', 'send-input')
+    try {
+        Invoke-WinApp -Arguments @('ui', 'set-value', '1148', $Path, '-w', $dialog, '--type', 'Edit')
+        Invoke-WinApp -Arguments @('ui', 'invoke', '1', '-w', $dialog, '--type', 'Button', '--class-name', 'Button')
+    } catch {
+        & winapp ui inspect -w $dialog --interactive | Write-Host
+        throw
+    }
 }
 
 function Wait-StValue {
