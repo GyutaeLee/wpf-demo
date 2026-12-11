@@ -11,10 +11,12 @@ namespace WpfDemo.StructuredText
     {
         private const string ProjectFilter = "Structured Text 프로젝트 (*.stproj)|*.stproj";
         private readonly StEditorViewModel _model;
+        private readonly string _initialProjectPath;
 
-        public StEditorWindow(string apiAddress)
+        public StEditorWindow(string apiAddress, string initialProjectPath = null)
         {
             InitializeComponent();
+            _initialProjectPath = initialProjectPath;
             _model = new StEditorViewModel(new HttpSimulatorApi(apiAddress));
             DataContext = _model;
             var workArea = SystemParameters.WorkArea;
@@ -27,7 +29,8 @@ namespace WpfDemo.StructuredText
         private void OnLoaded(object sender, RoutedEventArgs e)
         {
             Loaded -= OnLoaded;
-            OpenExample(sender, e);
+            if (_initialProjectPath == null) OpenExample(sender, e);
+            else LoadProject(_initialProjectPath);
         }
 
         private void OpenExample(object sender, RoutedEventArgs e)
@@ -41,8 +44,11 @@ namespace WpfDemo.StructuredText
         {
             var dialog = new OpenFileDialog { Title = "ST 프로젝트 열기", Filter = ProjectFilter, CheckFileExists = true };
             if (dialog.ShowDialog(this) != true || !ConfirmDiscard()) return;
-            RunFileAction("프로젝트 열기", () => _model.Load(StProjectFile.Open(dialog.FileName), dialog.FileName));
+            LoadProject(dialog.FileName);
         }
+
+        private void LoadProject(string path) =>
+            RunFileAction("프로젝트 열기", () => _model.Load(StProjectFile.Open(path), path));
 
         private void SaveProject(object sender, RoutedEventArgs e)
         {

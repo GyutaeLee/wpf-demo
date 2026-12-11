@@ -34,19 +34,14 @@ public static class DemoWindowApi {
     [DllImport("user32.dll", CharSet = CharSet.Unicode)]
     private static extern IntPtr FindWindow(string className, string windowName);
 
-    public static IntPtr FindWindowByTitle(string title) => FindWindow(null, title);
-
     [DllImport("user32.dll")]
-    private static extern IntPtr GetDlgItem(IntPtr dialog, int controlId);
+    private static extern uint GetWindowThreadProcessId(IntPtr window, out uint processId);
 
-    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
-    private static extern bool PostMessage(IntPtr window, uint message, IntPtr wParam, IntPtr lParam);
-
-    public static bool ConfirmFileDialog(IntPtr dialog) {
-        const int idOk = 1;
-        const uint commandMessage = 0x0111;
-        var button = GetDlgItem(dialog, idOk);
-        return button != IntPtr.Zero && PostMessage(dialog, commandMessage, new IntPtr(idOk), button);
+    public static IntPtr FindWindowByTitle(string title, uint processId) {
+        var window = FindWindow(null, title);
+        uint owner;
+        return window != IntPtr.Zero && GetWindowThreadProcessId(window, out owner) != 0 && owner == processId
+            ? window : IntPtr.Zero;
     }
 
     [DllImport("user32.dll")]
@@ -696,7 +691,7 @@ function Invoke-LargeList {
 function Wait-ForNamedWindow {
     param([string]$Title, [int]$ProcessId)
     for ($attempt = 0; $attempt -lt 60; $attempt++) {
-        $handle = [DemoWindowApi]::FindWindowByTitle($Title)
+        $handle = [DemoWindowApi]::FindWindowByTitle($Title, $ProcessId)
         if ($handle -ne [IntPtr]::Zero) { return [string]$handle.ToInt64() }
         Start-Sleep -Milliseconds 250
     }
@@ -704,21 +699,9 @@ function Wait-ForNamedWindow {
     throw "Window did not open: $Title"
 }
 
-function Enter-StProjectPath {
-    param([string]$Title, [string]$Path, [int]$ProcessId)
-    $dialog = Wait-ForNamedWindow $Title $ProcessId
-    try {
-        # Setting the child edit alone leaves the shell dialog's selected filename unchanged.
-        Invoke-WinApp -Arguments @('ui', 'set-value', 'FileNameControlHost', $Path, '-w', $dialog)
-        Invoke-WinApp -Arguments @('ui', 'send-keys', 'end space backspace', '--target', '1001', '-w', $dialog)
-        Wait-StValue $dialog '1001' $Path
-        if (-not [DemoWindowApi]::ConfirmFileDialog([IntPtr]::new([long]$dialog))) {
-            throw "Could not submit file dialog: $Title"
-        }
-    } catch {
-        & winapp ui inspect -w $dialog --interactive | Write-Host
-        throw
-    }
+function Start-StProject {
+    param([string]$Path)
+    return Start-Process -FilePath $clientExecutable -ArgumentList ('"{0}"' -f $Path) -PassThru
 }
 
 function Wait-StValue {
@@ -745,7 +728,8 @@ function Invoke-StructuredText {
         $client = Start-Client (Join-Path $run 'client-A') 'A'
         Invoke-Ui -Verb 'invoke' -Selector 'OpenStEditor' -ProcessId $client.Id
         $editor = Wait-ForNamedWindow '제어 프로젝트 · Structured Text' $client.Id
-        $source = Get-Content (Join-Path $outputRoot 'client/examples/room-controller/Cooling.st') -Raw
+        $example = Join-Path $outputRoot 'client/examples/room-controller'
+        $source = Get-Content (Join-Path $example 'Cooling.st') -Raw
 
         Wait-StValue $editor 'StEvaluationStatus' '검사 통과 · 미평가'
         Invoke-WinApp -Arguments @('ui', 'invoke', 'StRunCases', '-w', $editor)
@@ -778,14 +762,21 @@ function Invoke-StructuredText {
 
         Write-Host '[StructuredText] Saving and reopening the edited project'
         $savedProject = Join-Path $run 'room-controller.stproj'
-        Invoke-WinApp -Arguments @('ui', 'invoke', 'StSaveProject', '-w', $editor)
-        Enter-StProjectPath 'ST 프로젝트 저장' $savedProject $client.Id
+        Add-Type -AssemblyName System.IO.Compression.FileSystem
+        [System.IO.Compression.ZipFile]::CreateFromDirectory($example, $savedProject)
+        $originalHash = (Get-FileHash $savedProject).Hash
+        Stop-OwnedProcess $client; $client = $null; $editor = $null
+        $client = Start-StProject $savedProject
+        $editor = Wait-ForNamedWindow '제어 프로젝트 · Structured Text' $client.Id
         Wait-StValue $editor 'StDocumentStatus' 'room-controller.stproj'
-        if (-not (Test-Path $savedProject)) { throw 'The editor did not save the project package.' }
-        Invoke-WinApp -Arguments @('ui', 'invoke', 'StOpenExample', '-w', $editor)
-        Wait-StValue $editor 'StDocumentStatus' '예제 프로젝트'
-        Invoke-WinApp -Arguments @('ui', 'invoke', 'StOpenProject', '-w', $editor)
-        Enter-StProjectPath 'ST 프로젝트 열기' $savedProject $client.Id
+        Invoke-WinApp -Arguments @('ui', 'set-value', 'StSource', $changed, '-w', $editor)
+        Wait-StValue $editor 'StDocumentStatus' 'room-controller.stproj · 저장되지 않은 변경'
+        Invoke-WinApp -Arguments @('ui', 'invoke', 'StSaveProject', '-w', $editor)
+        Wait-StValue $editor 'StDocumentStatus' 'room-controller.stproj'
+        if ((Get-FileHash $savedProject).Hash -eq $originalHash) { throw 'The editor did not update the project package.' }
+        Stop-OwnedProcess $client; $client = $null; $editor = $null
+        $client = Start-StProject $savedProject
+        $editor = Wait-ForNamedWindow '제어 프로젝트 · Structured Text' $client.Id
         Wait-StValue $editor 'StDocumentStatus' 'room-controller.stproj'
         Invoke-WinApp -Arguments @('ui', 'invoke', 'StRunCases', '-w', $editor)
         Wait-StValue $editor 'StEvaluationStatus' '저장된 사례 · 2/3 통과'

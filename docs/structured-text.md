@@ -2,6 +2,8 @@
 
 장비 대여 앱 상단에서 **제어 프로젝트**를 열면 실내 온도 알림 예제가 표시됩니다. **저장된 사례 실행**으로 입력 29와 30에서 계산값과 기대값을 비교할 수 있습니다. 가상 장비 값으로 확인하려면 로컬 API를 실행한 뒤 **가상 입력 가져오기 → 스냅샷 실행**을 선택합니다.
 
+저장한 파일은 **프로젝트 열기**에서 선택하거나 Windows에서 실행 파일에 경로를 넘겨 바로 열 수 있습니다. `.\client\WpfDemo.exe ".\room-controller.stproj"`
+
 ## 소스, 프로젝트, 가상 장비
 
 - [Cooling.st](../examples/room-controller/Cooling.st)의 선언이 ST 변수의 이름, 방향, 타입을 결정합니다. [project.json](../examples/room-controller/project.json)은 버전, 소스 파일 이름, 가상 신호 연결, 테스트 입력과 기대 출력을 보관합니다. 앱이 저장하는 `.stproj`는 JSON과 ST 소스를 함께 담는 ZIP입니다. 두 파일을 임시 패키지에 쓴 뒤 교체하므로 저장과 재열기의 단위가 같습니다.
