@@ -238,7 +238,7 @@ namespace WpfDemo.StructuredText
 
             private Expression ReadOr(int depth) => ReadLogical(() => ReadAnd(depth), "OR", false);
 
-            private Expression ReadAnd(int depth) => ReadLogical(() => ReadComparison(depth), "AND", true);
+            private Expression ReadAnd(int depth) => ReadLogical(() => ReadEquality(depth), "AND", true);
 
             private Expression ReadLogical(Func<Expression> readOperand, string op, bool isAnd)
             {
@@ -265,15 +265,26 @@ namespace WpfDemo.StructuredText
                 });
             }
 
-            private Expression ReadComparison(int depth)
+            private Expression ReadEquality(int depth)
+            {
+                var left = ReadOrdering(depth);
+                return Is("=") || Is("<>") ? ReadComparison(left, () => ReadOrdering(depth)) : left;
+            }
+
+            private Expression ReadOrdering(int depth)
             {
                 var left = ReadUnary(depth);
+                return Is("<") || Is(">") || Is("<=") || Is(">=")
+                    ? ReadComparison(left, () => ReadUnary(depth)) : left;
+            }
+
+            private Expression ReadComparison(Expression left, Func<Expression> readRight)
+            {
                 var op = _token;
                 var compare = Comparison(op);
-                if (compare == null) return left;
                 var offset = _offset;
                 Advance();
-                var right = ReadUnary(depth);
+                var right = readRight();
                 if (left.Type != right.Type || (left.Type == StType.Bool && op != "=" && op != "<>"))
                     throw Error("타입", $"'{op}'에 {TypeLabel(left.Type)}와 {TypeLabel(right.Type)} 값을 사용할 수 없습니다.",
                         offset, op.Length);
@@ -290,7 +301,7 @@ namespace WpfDemo.StructuredText
                     case ">": return (left, right) => left > right;
                     case "<=": return (left, right) => left <= right;
                     case ">=": return (left, right) => left >= right;
-                    default: return null;
+                    default: throw new InvalidOperationException("Unknown comparison operator.");
                 }
             }
 

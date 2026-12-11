@@ -5,8 +5,10 @@ using System.IO.Compression;
 using System.Linq;
 using System.Runtime.Serialization;
 using System.Runtime.Serialization.Json;
+using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
+using System.Threading;
 
 namespace WpfDemo.StructuredText
 {
@@ -37,40 +39,47 @@ namespace WpfDemo.StructuredText
 
     public sealed class StProjectDocument
     {
-        public StProjectDocument(StProject project, string source)
+        public StProjectDocument(StProject project, string source, string revision = null)
         {
             Project = project;
             Source = source;
+            Revision = revision;
         }
 
         public StProject Project { get; }
         public string Source { get; }
+        public string Revision { get; }
     }
 
     public static class StProjectFile
     {
         private const string ManifestName = "project.json";
         private const int MaxEntryBytes = 262144;
+        private const int MaxPackageBytes = 2 * MaxEntryBytes + 65536;
         private static readonly Encoding Utf8 = new UTF8Encoding(false, true);
         private static readonly Regex SourceName = new Regex(@"\A[A-Za-z_][A-Za-z_0-9-]*\.st\z", RegexOptions.IgnoreCase);
 
         public static StProjectDocument Open(string path)
         {
             using (var file = File.OpenRead(path))
-            using (var package = new ZipArchive(file, ZipArchiveMode.Read))
-                return ReadDocument(name =>
-                {
-                    var entries = package.Entries.Where(entry => entry.FullName == name).ToArray();
-                    if (entries.Length != 1)
-                        throw new InvalidDataException("프로젝트에서 파일 한 개를 찾아야 합니다. " + name);
-                    return entries[0].Open();
-                });
+            {
+                var revision = ReadRevision(file);
+                file.Position = 0;
+                using (var package = new ZipArchive(file, ZipArchiveMode.Read))
+                    return ReadDocument(name =>
+                    {
+                        var entries = package.Entries.Where(entry => entry.FullName == name).ToArray();
+                        if (entries.Length != 1)
+                            throw new InvalidDataException("프로젝트에서 파일 한 개를 찾아야 합니다. " + name);
+                        return entries[0].Open();
+                    }, revision);
+            }
         }
 
         public static StProjectDocument OpenExample(string directory) =>
             ReadDocument(name => File.OpenRead(Path.Combine(directory, name)));
 
-        public static void Save(string path, StProjectDocument document)
+        public static string Save(string path, StProjectDocument document, string expectedRevision = null)
         {
             Validate(document.Project);
             var source = Utf8.GetBytes(document.Source);
@@ -96,8 +105,11 @@ namespace WpfDemo.StructuredText
                         file.Flush(true);
                     }
 
-                    if (File.Exists(fullPath)) File.Replace(temporaryPath, fullPath, null);
-                    else File.Move(temporaryPath, fullPath);
+                    string revision;
+                    using (var temporaryFile = File.OpenRead(temporaryPath))
+                        revision = ReadRevision(temporaryFile);
+                    Publish(temporaryPath, fullPath, expectedRevision);
+                    return revision;
                 }
                 finally
                 {
@@ -106,7 +118,54 @@ namespace WpfDemo.StructuredText
             }
         }
 
-        private static StProjectDocument ReadDocument(Func<string, Stream> open)
+        private static void Publish(string temporaryPath, string fullPath, string expectedRevision)
+        {
+            string lockName;
+            using (var hash = SHA256.Create())
+                lockName = "WpfDemo.StProject." + BitConverter.ToString(
+                    hash.ComputeHash(Utf8.GetBytes(fullPath.ToUpperInvariant())));
+
+            using (var mutex = new Mutex(false, lockName))
+            {
+                try
+                {
+                    if (!mutex.WaitOne(0)) throw new IOException("다른 편집기가 프로젝트를 저장 중입니다. 다시 시도해 주세요.");
+                }
+                catch (AbandonedMutexException)
+                {
+                    // The lock is now held. The previous writer publishes the package in one file operation.
+                }
+
+                try
+                {
+                    var exists = File.Exists(fullPath);
+                    if (expectedRevision != null)
+                    {
+                        if (!exists) throw RevisionConflict();
+                        using (var current = File.OpenRead(fullPath))
+                        {
+                            if (ReadRevision(current) != expectedRevision) throw RevisionConflict();
+                        }
+                    }
+
+                    if (exists) File.Replace(temporaryPath, fullPath, null);
+                    else File.Move(temporaryPath, fullPath);
+                }
+                finally { mutex.ReleaseMutex(); }
+            }
+        }
+
+        private static IOException RevisionConflict() =>
+            new IOException("프로젝트 파일이 바뀌었습니다. 현재 편집 내용은 다른 이름으로 저장할 수 있습니다.");
+
+        private static string ReadRevision(FileStream file)
+        {
+            if (file.Length > MaxPackageBytes) throw new InvalidDataException("프로젝트 패키지가 너무 큽니다.");
+            using (var hash = SHA256.Create())
+                return BitConverter.ToString(hash.ComputeHash(file));
+        }
+
+        private static StProjectDocument ReadDocument(Func<string, Stream> open, string revision = null)
         {
             StProject project;
             using (var manifest = ReadEntry(open, ManifestName))
@@ -114,7 +173,7 @@ namespace WpfDemo.StructuredText
             Validate(project);
             using (var source = ReadEntry(open, project.SourceFile))
             using (var reader = new StreamReader(source, Utf8, detectEncodingFromByteOrderMarks: false))
-                return new StProjectDocument(project, reader.ReadToEnd().TrimStart('\uFEFF'));
+                return new StProjectDocument(project, reader.ReadToEnd().TrimStart('\uFEFF'), revision);
         }
 
         private static MemoryStream ReadEntry(Func<string, Stream> open, string name)

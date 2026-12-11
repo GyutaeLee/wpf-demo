@@ -1,5 +1,8 @@
 using System;
+using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
+using System.Linq;
 using System.Net.Http;
 using System.Runtime.Serialization.Json;
 using System.Threading;
@@ -30,15 +33,26 @@ namespace WpfDemo.StructuredText
                     using (var body = await response.Content.ReadAsStreamAsync())
                     {
                         var snapshot = (SimulatorSnapshot)new DataContractJsonSerializer(typeof(SimulatorSnapshot)).ReadObject(body);
-                        if (snapshot == null || snapshot.Inputs == null ||
-                            !DateTimeOffset.TryParse(snapshot.CapturedAtUtc,
-                                System.Globalization.CultureInfo.InvariantCulture,
-                                System.Globalization.DateTimeStyles.AdjustToUniversal, out _))
+                        if (snapshot == null ||
+                            !DateTime.TryParseExact(snapshot.CapturedAtUtc, "O", CultureInfo.InvariantCulture,
+                                DateTimeStyles.RoundtripKind, out var capturedAt) ||
+                            capturedAt.Kind != DateTimeKind.Utc || !HasExpectedInputs(snapshot.Inputs))
                             throw new InvalidDataException("스냅샷 형식이 올바르지 않습니다.");
                         return snapshot;
                     }
                 }
             }
+        }
+
+        private static bool HasExpectedInputs(SignalValue[] inputs)
+        {
+            var expected = SimulatorSignals.All.Where(signal => signal.IsInput)
+                .ToDictionary(signal => signal.Id, StringComparer.Ordinal);
+            if (inputs == null || inputs.Length != expected.Count) return false;
+
+            var seen = new HashSet<string>(StringComparer.Ordinal);
+            return inputs.All(input => input?.SignalId != null && seen.Add(input.SignalId) &&
+                expected.TryGetValue(input.SignalId, out var signal) && input.Matches(signal.IsBoolean));
         }
     }
 }

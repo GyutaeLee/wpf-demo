@@ -15,6 +15,7 @@ namespace WpfDemo.StructuredText
     {
         private readonly HttpSimulatorApi _api;
         private StProject _project;
+        private string _fileRevision;
         private StBindings _bindings;
         private SimulatorSnapshot _snapshot;
         private string _source = "";
@@ -62,9 +63,10 @@ namespace WpfDemo.StructuredText
 
         public void Load(StProjectDocument document, string path)
         {
+            ProjectPath = path == null ? null : Path.GetFullPath(path);
+            _fileRevision = document.Revision;
             _project = document.Project;
             _source = document.Source;
-            ProjectPath = path;
             IsDirty = false;
             Mappings.Clear();
             foreach (var mapping in _project.Mappings)
@@ -80,8 +82,11 @@ namespace WpfDemo.StructuredText
         public void Save(string path)
         {
             if (!HasProject) return;
-            StProjectFile.Save(path, new StProjectDocument(_project, _source));
-            ProjectPath = path;
+            var fullPath = Path.GetFullPath(path);
+            var expectedRevision = string.Equals(fullPath, ProjectPath, StringComparison.OrdinalIgnoreCase)
+                ? _fileRevision : null;
+            _fileRevision = StProjectFile.Save(fullPath, new StProjectDocument(_project, _source), expectedRevision);
+            ProjectPath = fullPath;
             IsDirty = false;
             OnChanged(nameof(DocumentStatus));
         }

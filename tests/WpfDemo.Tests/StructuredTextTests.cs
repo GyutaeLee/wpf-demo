@@ -26,6 +26,19 @@ public sealed class StructuredTextTests
     }
 
     [DataTestMethod]
+    [DataRow("RoomTempC >= 30 = Enabled")]
+    [DataRow("Enabled <> RoomTempC < 30")]
+    public void OrderingComparisonsBindBeforeEquality(string expression)
+    {
+        var document = Example();
+        var bindings = Bind(new StProjectDocument(document.Project,
+            document.Source.Replace("Enabled AND (RoomTempC >= 30)", expression)));
+
+        CollectionAssert.AreEqual(new[] { false, true, false },
+            document.Project.Cases.Select(test => bindings.Evaluate(test.Inputs).Single().Boolean.Value).ToArray());
+    }
+
+    [DataTestMethod]
     [DataRow("THEN", "THNE", "구문", "THNE")]
     [DataRow("RoomTempC >=", "Missing >=", "참조", "Missing")]
     [DataRow("RoomTempC >=", "Enabled >=", "타입", ">=")]
@@ -84,12 +97,78 @@ public sealed class StructuredTextTests
         finally { directory.Delete(recursive: true); }
     }
 
-    [DataTestMethod]
-    [DataRow(false)]
-    [DataRow(true)]
-    public async Task SnapshotFailureKeepsLocalCasesAvailableAndRetryUsesTheSnapshotInput(bool invalidPayload)
+    [TestMethod]
+    public void StaleEditorKeepsItsDraftAndTheSavedProject()
     {
-        using var handler = new SnapshotHandler(invalidPayload);
+        var directory = Directory.CreateTempSubdirectory("st-project-conflict-");
+        var path = Path.Combine(directory.FullName, "original.stproj");
+        var copy = Path.Combine(directory.FullName, "copy.stproj");
+        try
+        {
+            StProjectFile.Save(path, Example());
+            var first = new StEditorViewModel(null);
+            var second = new StEditorViewModel(null);
+            first.Load(StProjectFile.Open(path), path);
+            second.Load(StProjectFile.Open(path), path);
+
+            first.Source = first.Source.Replace(">= 30", "> 30");
+            first.Save(path);
+            first.Source = first.Source.Replace("> 30", ">= 31");
+            first.Save(path);
+            second.Source = second.Source.Replace(">= 30", ">= 29");
+
+            Assert.ThrowsExactly<IOException>(() => second.Save(path));
+            Assert.IsTrue(second.IsDirty);
+            StringAssert.Contains(second.Source, ">= 29");
+            Assert.AreEqual(first.Source, StProjectFile.Open(path).Source);
+            CollectionAssert.AreEqual(new[] { path }, Directory.GetFiles(directory.FullName));
+
+            second.Save(copy);
+            Assert.IsFalse(second.IsDirty);
+            Assert.AreEqual(second.Source, StProjectFile.Open(copy).Source);
+        }
+        finally { directory.Delete(recursive: true); }
+    }
+
+    [TestMethod]
+    public async Task ConcurrentSavesAgainstTheSameRevisionHaveOneWinner()
+    {
+        var directory = Directory.CreateTempSubdirectory("st-project-concurrent-");
+        var path = Path.Combine(directory.FullName, "original.stproj");
+        try
+        {
+            var baseline = Example();
+            var revision = StProjectFile.Save(path, baseline);
+            var first = baseline.Source.Replace(">= 30", ">= 31");
+            var second = baseline.Source.Replace(">= 30", ">= 29");
+
+            Task<bool> TrySave(string source) => Task.Run(() =>
+            {
+                try
+                {
+                    StProjectFile.Save(path, new StProjectDocument(baseline.Project, source), revision);
+                    return true;
+                }
+                catch (IOException) { return false; }
+            });
+
+            var saved = await Task.WhenAll(TrySave(first), TrySave(second));
+            Assert.AreEqual(1, saved.Count(won => won));
+            Assert.AreEqual(saved[0] ? first : second, StProjectFile.Open(path).Source);
+            CollectionAssert.AreEqual(new[] { path }, Directory.GetFiles(directory.FullName));
+        }
+        finally { directory.Delete(recursive: true); }
+    }
+
+    [DataTestMethod]
+    [DataRow("http")]
+    [DataRow("timestamp")]
+    [DataRow("missing input")]
+    [DataRow("duplicate signal")]
+    [DataRow("wrong type")]
+    public async Task SnapshotFailureKeepsLocalCasesAvailableAndRetryUsesTheSnapshotInput(string failure)
+    {
+        using var handler = new SnapshotHandler(failure);
         using var client = new HttpClient(handler);
         var model = new StEditorViewModel(new HttpSimulatorApi("http://127.0.0.1", client));
         var document = Example();
@@ -130,22 +209,31 @@ public sealed class StructuredTextTests
 
     private sealed class SnapshotHandler : HttpMessageHandler
     {
-        private readonly bool _invalidPayload;
+        private const string Temperature = """{"signalId":"room.temperature","integer":30,"boolean":null}""";
+        private const string Enabled = """{"signalId":"room.enabled","integer":null,"boolean":true}""";
+        private readonly string _failure;
         private int _requests;
 
-        public SnapshotHandler(bool invalidPayload) => _invalidPayload = invalidPayload;
+        public SnapshotHandler(string failure) => _failure = failure;
 
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
             Assert.AreEqual("/api/simulator/snapshot", request.RequestUri.AbsolutePath);
-            var first = ++_requests == 1;
-            if (first && !_invalidPayload) return Task.FromResult(new HttpResponseMessage(HttpStatusCode.ServiceUnavailable));
+            var failure = ++_requests == 1 ? _failure : null;
+            if (failure == "http") return Task.FromResult(new HttpResponseMessage(HttpStatusCode.ServiceUnavailable));
 
-            var timestamp = first ? "invalid" : "2026-12-11T00:00:05.0000000Z";
+            var timestamp = failure == "timestamp" ? "16:05:00" : "2026-12-11T00:00:05.0000000Z";
+            var inputs = failure switch
+            {
+                "missing input" => Temperature,
+                "duplicate signal" => Temperature + "," + Temperature,
+                "wrong type" => Temperature + "," + """{"signalId":"room.enabled","integer":1}""",
+                _ => Temperature + "," + Enabled
+            };
             return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
             {
                 Content = new StringContent(
-                    $$"""{"capturedAtUtc":"{{timestamp}}","inputs":[{"signalId":"room.temperature","integer":30,"boolean":null},{"signalId":"room.enabled","integer":null,"boolean":true}]}""",
+                    $$"""{"capturedAtUtc":"{{timestamp}}","inputs":[{{inputs}}]}""",
                     Encoding.UTF8, "application/json")
             });
         }
