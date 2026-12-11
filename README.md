@@ -16,7 +16,9 @@
 
 편집기는 ST의 일부를 지원합니다. 각 사례는 새로 초기화한 함수 블록을 한 번 실행해 계산값과 기대값을 비교합니다. [예제 프로젝트](examples/room-controller/project.json) · [ST 소스](examples/room-controller/Cooling.st) · [설계와 문법 범위](docs/structured-text.md) · [검사기 코드](src/Shared/StructuredText/StCompiler.cs) · [테스트](tests/WpfDemo.Tests/StructuredTextTests.cs)
 
-Windows에서 .NET Framework 4.8 빌드와 자동 테스트 65개가 통과했습니다. 편집기 UI 검증에서 경계값 결과 변화와 복구, 타입 진단으로 이동, 앱 재실행 후 프로젝트 복원, API 중단 중 사례 실행과 재연결 후 스냅샷 평가를 확인했습니다. 위 GIF와 스크린샷은 해당 실행에서 캡처했습니다. [검증한 커밋 `83a3f3d`](https://github.com/GyutaeLee/wpf-demo/commit/83a3f3d47ea126837c10134c7da5ed8d7484b84c) · [Windows 편집기 검증](https://github.com/GyutaeLee/wpf-demo/actions/runs/48831112069)
+Windows에서 .NET Framework 4.8 빌드, 자동 테스트 65개, 기존 대여와 ST를 포함한 UI 시나리오 7개가 통과했습니다. [검증한 커밋 `83a3f3d`](https://github.com/GyutaeLee/wpf-demo/commit/83a3f3d47ea126837c10134c7da5ed8d7484b84c) · [Windows 전체 검증](https://github.com/GyutaeLee/wpf-demo/actions/runs/48830965638)
+
+편집기 UI 검증에서 경계값 결과 변화와 복구, 타입 진단으로 이동, 앱 재실행 후 프로젝트 복원, API 중단 중 사례 실행과 재연결 후 스냅샷 평가를 확인했습니다. 위 GIF와 스크린샷은 이 실행의 캡처입니다. [Windows 편집기 검증](https://github.com/GyutaeLee/wpf-demo/actions/runs/48831112069)
 
 ## 장비 대여·반납
 
