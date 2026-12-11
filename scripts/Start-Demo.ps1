@@ -37,6 +37,19 @@ public static class DemoWindowApi {
     public static IntPtr FindWindowByTitle(string title) => FindWindow(null, title);
 
     [DllImport("user32.dll")]
+    private static extern IntPtr GetDlgItem(IntPtr dialog, int controlId);
+
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+    private static extern bool PostMessage(IntPtr window, uint message, IntPtr wParam, IntPtr lParam);
+
+    public static bool ConfirmFileDialog(IntPtr dialog) {
+        const int idOk = 1;
+        const uint commandMessage = 0x0111;
+        var button = GetDlgItem(dialog, idOk);
+        return button != IntPtr.Zero && PostMessage(dialog, commandMessage, new IntPtr(idOk), button);
+    }
+
+    [DllImport("user32.dll")]
     public static extern bool MoveWindow(IntPtr handle, int x, int y, int width, int height, bool repaint);
 
     [DllImport("user32.dll")]
@@ -695,9 +708,12 @@ function Enter-StProjectPath {
     param([string]$Title, [string]$Path, [int]$ProcessId)
     $dialog = Wait-ForNamedWindow $Title $ProcessId
     try {
-        # The native dialog exposes its filename edit as 1001 and its confirmation button as IDOK (1).
+        # The standard dialog exposes its filename edit as 1001.
         Invoke-WinApp -Arguments @('ui', 'set-value', '1001', $Path, '-w', $dialog)
-        Invoke-WinApp -Arguments @('ui', 'invoke', '1', '-w', $dialog)
+        Wait-StValue $dialog '1001' $Path
+        if (-not [DemoWindowApi]::ConfirmFileDialog([IntPtr]::new([long]$dialog))) {
+            throw "Could not submit file dialog: $Title"
+        }
     } catch {
         & winapp ui inspect -w $dialog --interactive | Write-Host
         throw
@@ -722,7 +738,7 @@ function Invoke-StructuredText {
     $run = New-ScenarioRun 'StructuredText'
     $screens = Join-Path $run 'screenshots'
     $serverData = Join-Path $run 'server'
-    $api = $null; $client = $null
+    $api = $null; $client = $null; $editor = $null
     try {
         $api = Start-Api $serverData $false (Join-Path $run 'logs')
         $client = Start-Client (Join-Path $run 'client-A') 'A'
@@ -759,6 +775,7 @@ function Invoke-StructuredText {
         Invoke-WinApp -Arguments @('ui', 'set-value', 'StSource', $changed, '-w', $editor)
         Wait-StValue $editor 'StEvaluationStatus' '검사 통과 · 미평가'
 
+        Write-Host '[StructuredText] Saving and reopening the edited project'
         $savedProject = Join-Path $run 'room-controller.stproj'
         Invoke-WinApp -Arguments @('ui', 'invoke', 'StSaveProject', '-w', $editor)
         Enter-StProjectPath 'ST 프로젝트 저장' $savedProject $client.Id
@@ -772,6 +789,7 @@ function Invoke-StructuredText {
         Invoke-WinApp -Arguments @('ui', 'invoke', 'StRunCases', '-w', $editor)
         Wait-StValue $editor 'StEvaluationStatus' '저장된 사례 · 2/3 통과'
 
+        Write-Host '[StructuredText] Checking offline cases and API recovery'
         Stop-OwnedProcess $api; $api = $null
         Invoke-WinApp -Arguments @('ui', 'invoke', 'StFetchSnapshot', '-w', $editor)
         Wait-StValue $editor 'StSnapshotStatus' '가상 입력을 가져오지 못했습니다. 다시 시도해 주세요.'
@@ -789,6 +807,13 @@ function Invoke-StructuredText {
             diagnosticFocus = $true; brokenMappingBlocked = $true
             reopenedCasesPassed = 2; offlineCasesPassed = 2; apiSnapshotEvaluated = $true
         }
+    } catch {
+        if ($editor) {
+            & winapp ui list-windows -a ([string]$client.Id) --json | Write-Host
+            & winapp ui get-value 'StDocumentStatus' -w $editor --json | Write-Host
+            & winapp ui screenshot -a ([string]$client.Id) --output (Join-Path $screens 'failure.png') | Write-Host
+        }
+        throw
     } finally {
         Stop-OwnedProcess $client
         Stop-OwnedProcess $api
