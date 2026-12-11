@@ -49,7 +49,7 @@ namespace WpfDemo
             var viewModel = new LendingViewModel(new HttpLendingApi(apiAddress, requestLog), store,
                 apiAddress, string.Equals(label, "B", StringComparison.OrdinalIgnoreCase) ? "B" : "A", cache,
                 requestLog, () => WindowDpi(window), diagnosticsOutputDirectory);
-            window = new MainWindow { DataContext = viewModel, Title = string.IsNullOrWhiteSpace(label) ? "wpf-demo — 장비 대여" : "wpf-demo — 클라이언트 " + label };
+            window = new MainWindow(apiAddress) { DataContext = viewModel, Title = string.IsNullOrWhiteSpace(label) ? "wpf-demo — 장비 대여" : "wpf-demo — 클라이언트 " + label };
             window.Closed += (sender, args) => { store.Dispose(); cache?.Dispose(); };
             MainWindow = window;
             window.Show();

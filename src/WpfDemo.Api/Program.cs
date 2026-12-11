@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Http.Json;
 using Microsoft.Data.Sqlite;
 using WpfDemo;
 using WpfDemo.Api;
+using WpfDemo.StructuredText;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.WebHost.UseUrls("http://127.0.0.1:5187");
@@ -44,6 +45,7 @@ app.Use(async (context, next) =>
 });
 
 app.MapGet("/api/diagnostics/recent", () => Results.Ok(diagnostics.GetRecent()));
+app.MapGet("/api/simulator/snapshot", () => Results.Ok(SimulatorSignals.Capture(DateTime.UtcNow)));
 app.MapGet("/api/equipment", (HttpRequest request) =>
 {
     if (!TryReadPage(request, out var page, out var pageSize) || !ValidStatus(request.Query["status"].ToString()))

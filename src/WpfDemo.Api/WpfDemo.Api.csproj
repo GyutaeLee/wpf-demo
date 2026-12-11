@@ -6,6 +6,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../Shared/LendingContracts.cs" Link="Shared/LendingContracts.cs" />
+    <Compile Include="../Shared/StructuredText/SimulatorSignals.cs" Link="Shared/StructuredText/SimulatorSignals.cs" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.Data.Sqlite" Version="10.0.12" />
