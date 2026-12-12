@@ -16,6 +16,14 @@
 
 API는 `http://127.0.0.1:5187`에서 실행됩니다. API에는 런타임이 포함되어 있고, WPF 앱에는 .NET Framework 4.8 이상이 필요합니다. Visual Studio는 필요하지 않습니다. 기본 데이터는 `%LOCALAPPDATA%\wpf-demo\server`와 `%LOCALAPPDATA%\wpf-demo\client`에 각각 저장됩니다. 서버 DB를 유지하면 대여·반납 결과도 다음 실행에 남습니다.
 
+모니터는 **제어 프로젝트 → 저장된 사례 실행 → 실시간 모니터** 순서로 엽니다.
+
+## Windows 검증 자료
+
+[검증한 코드](https://github.com/GyutaeLee/wpf-demo/commit/bc1552773b2e2bf604e80e3adadbbd33802719d9) · [Windows 실행 결과](https://github.com/GyutaeLee/wpf-demo/actions/runs/48980805526) · [UI 자동화 스크립트](../scripts/Start-Demo.ps1)
+
+README의 두 GIF는 위 실행에서 캡처한 화면을 각각 네 장씩 묶었습니다. 상단의 순서와 설명은 GIF에만 표시됩니다. [대여 복구 화면](scenarios.md#대여-복구-화면)과 [요청 기록](evidence/lost-response.json)은 [대여 복구 검증](https://github.com/GyutaeLee/wpf-demo/actions/runs/48965330281)에서 가져왔습니다.
+
 ## GitHub Actions에서 Windows 화면 보기
 
 Windows 워크플로는 수동 실행합니다. [Windows workflow](https://github.com/GyutaeLee/wpf-demo/actions/workflows/windows.yml)에서 `Run workflow`를 눌러 검증할 브랜치를 선택합니다. `All`은 UI 시나리오 8개를 실행합니다. 편집기만 확인할 때는 `StructuredText`, 실시간 알림과 재연결만 확인할 때는 `Monitor`를 선택합니다. 모두 WPF 빌드와 자동 테스트를 실행합니다.

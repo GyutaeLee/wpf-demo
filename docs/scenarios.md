@@ -70,6 +70,14 @@ API 주소와 데이터셋 ID가 바뀌면 이전 데이터셋의 캐시는 지�
 
 대여·반납 서버 로그에는 정상 형식의 작업 ID만 기록합니다. SQLite 저장 실패 로그에는 오류 코드와 확장 오류 코드를 남깁니다. 재시도 시연의 요청 횟수는 작업 ID가 같은 요청 완료 로그만 집계합니다.
 
+## 대여 복구 화면
+
+| 응답 유실 직후 | 같은 요청으로 재시도한 뒤 |
+| --- | --- |
+| ![이전 조회 표시와 재시도 버튼](screenshots/lending-unconfirmed.png) | ![대여 중 표시와 이력 한 건](screenshots/lending-recovered.png) |
+
+[응답 유실과 복구 영상](videos/lost-response-retry.mp4) · [대여·반납 기본 화면](screenshots/lending.png) · [기본 동작 영상](videos/basic.mp4)
+
 ## 요청 처리 책임과 상태
 
 `PendingOperationWorkflow`는 요청 파일의 복구·보관, HTTP 전송, 응답 확인과 파일 정리를 맡습니다. `LendingViewModel`은 입력과 선택, 안내 문구, 명령 활성화와 최신 화면 조회를 맡습니다. 조회 캐시와 진단 파일의 저장은 기존 저장 클래스에서 처리합니다.
