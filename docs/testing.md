@@ -50,7 +50,7 @@ pwsh -ExecutionPolicy Bypass -File .\scripts\Start-Demo.ps1 -Scenario All
 dotnet test tests/WpfDemo.Tests/WpfDemo.Tests.csproj -c Release
 ```
 
-이 테스트 프로젝트는 .NET 10을 대상으로 합니다. macOS에서 통과해도 .NET Framework 4.8 WPF 빌드나 Windows 화면을 확인한 것은 아닙니다. Windows Actions는 별도로 WPF 앱을 빌드하고 UI 시나리오를 실행합니다.
+[테스트 프로젝트](../tests/WpfDemo.Tests/WpfDemo.Tests.csproj)는 .NET 10을 대상으로 합니다. `Compile Include`로 클라이언트의 ViewModel·통신 코드를 가져오고 `ProjectReference`로 API를 참조합니다. 같은 소스의 상태 전이를 macOS에서도 검사할 수 있습니다. XAML 바인딩과 실제 .NET Framework 4.8 런타임 동작은 Windows에서 WPF 앱을 별도로 빌드하고 UI 시나리오로 확인합니다.
 
 | 확인 항목 | 자동 확인 | 남은 확인 |
 | --- | --- | --- |
