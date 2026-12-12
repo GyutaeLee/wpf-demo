@@ -19,6 +19,7 @@ namespace WpfDemo
         {
             "GET /api/diagnostics/recent",
             "GET " + StructuredText.SimulatorSignals.SnapshotPath,
+            "GET " + StructuredText.SimulatorSignals.StreamPath,
             "GET /api/equipment/{id:int}",
             "GET /api/equipment/{id:int}/history",
             "GET /api/borrowers",

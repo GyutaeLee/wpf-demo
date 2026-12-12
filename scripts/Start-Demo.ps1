@@ -1,5 +1,5 @@
 param(
-    [ValidateSet('Basic', 'ConcurrentLoan', 'LostResponse', 'ApiDown', 'RestartRecovery', 'LargeList', 'StructuredText', 'All')]
+    [ValidateSet('Basic', 'ConcurrentLoan', 'LostResponse', 'ApiDown', 'RestartRecovery', 'LargeList', 'StructuredText', 'Monitor', 'All')]
     [string]$Scenario = 'Basic',
     [string]$OutputRoot = ''
 )
@@ -7,6 +7,9 @@ param(
 $ErrorActionPreference = 'Stop'
 $apiAddress = 'http://127.0.0.1:5187'
 $equipmentId = 1001
+# Share the expected counts between UI assertions and the result.json evidence.
+$exampleCases = 4
+$passingAfterEdit = $exampleCases - 1
 if ([string]::IsNullOrWhiteSpace($OutputRoot)) {
     $scriptParent = Split-Path $PSScriptRoot -Parent
     $OutputRoot = if (Test-Path (Join-Path $scriptParent 'api\WpfDemo.Api.exe')) {
@@ -274,6 +277,13 @@ function Wait-OperationNotice {
     Invoke-WinApp -Arguments @('ui', 'wait-for', 'OperationNotice', '-a', [string]$Client.Id, '--value', $Text, '-t', '30000')
 }
 
+function Wait-EquipmentStatus {
+    param([System.Diagnostics.Process]$Client, [string]$Text)
+    foreach ($selector in @("EquipmentStatus$equipmentId", 'SelectedEquipmentStatus')) {
+        Invoke-WinApp -Arguments @('ui', 'wait-for', $selector, '-a', [string]$Client.Id, '--property', 'Name', '--value', $Text, '-t', '10000')
+    }
+}
+
 function Save-Screenshot {
     param([System.Diagnostics.Process]$Client, [string]$Path)
     New-Item -ItemType Directory -Force (Split-Path $Path -Parent) | Out-Null
@@ -513,11 +523,13 @@ function Invoke-LostResponse {
         $bodyHash = Get-OperationBodyHash $operation.bodyJson
         $beforeRetry = Assert-OperationCounts 1 0 '대여 중'
         Save-Screenshot $client (Join-Path $run 'screenshots\01-unknown-result.png')
+        Wait-EquipmentStatus $client '이전 조회 · 사용 가능'
         Start-Sleep -Seconds 4
         Invoke-Ui -Verb 'click' -Selector 'RetryButton' -ProcessId $client.Id
         Wait-OperationNotice $client '대여가 완료되었습니다.'
         if (Test-Path $pendingPath) { throw 'The resolved client operation was not removed.' }
         $afterRetry = Assert-OperationCounts 1 0 '대여 중'
+        Wait-EquipmentStatus $client '대여 중'
         if ($beforeRetry.historyOperationIds.Count -ne 1 -or $beforeRetry.historyOperationIds[0] -ne $operation.operationId) {
             throw 'The pending operation key does not match the single committed history event.'
         }
@@ -719,6 +731,65 @@ function Save-StScreenshot {
     if (-not (Test-Path $Path) -or (Get-Item $Path).Length -lt 1000) { throw "Screenshot was not captured: $Path" }
 }
 
+function Invoke-Monitor {
+    $run = New-ScenarioRun 'Monitor'
+    $screens = Join-Path $run 'screenshots'
+    $serverData = Join-Path $run 'server'
+    $api = $null; $client = $null; $monitor = $null
+    try {
+        $api = Start-Api $serverData $false (Join-Path $run 'logs')
+        $client = Start-Client (Join-Path $run 'client-A') 'A'
+        Invoke-Ui -Verb 'invoke' -Selector 'OpenStEditor' -ProcessId $client.Id
+        $editor = Wait-ForNamedWindow '제어 프로젝트 · Structured Text' $client.Id
+        Wait-StValue $editor 'StMonitor' 'False' 'IsEnabled'
+        Invoke-WinApp -Arguments @('ui', 'invoke', 'StRunCases', '-w', $editor)
+        Wait-StValue $editor 'StMonitor' 'True' 'IsEnabled'
+        Invoke-WinApp -Arguments @('ui', 'invoke', 'StMonitor', '-w', $editor)
+        $monitor = Wait-ForNamedWindow '가상 장비 모니터' $client.Id
+        Wait-StValue $monitor 'MonitorConnection' '실시간 수신'
+        Wait-StValue $monitor 'MonitorAlarm' '정상'
+        Wait-StValue $monitor 'MonitorAlarm' '알림 발생'
+        Wait-StValue $monitor 'MonitorAlarm' '정상'
+        Save-StScreenshot $monitor (Join-Path $screens '01-cleared.png')
+        Wait-StValue $monitor 'MonitorAlarm' '알림 발생'
+        Save-StScreenshot $monitor (Join-Path $screens '02-alarm.png')
+
+        Stop-OwnedProcess $api; $api = $null
+        Wait-StValue $monitor 'MonitorConnection' '재연결 중'
+        Wait-StValue $monitor 'MonitorAlarm' '판정 보류'
+        Save-StScreenshot $monitor (Join-Path $screens '03-offline.png')
+        $api = Start-Api $serverData $false (Join-Path $run 'logs-restarted')
+        Wait-StValue $monitor 'MonitorConnection' '실시간 수신'
+        Wait-StValue $monitor 'MonitorAlarm' '정상'
+        Save-StScreenshot $monitor (Join-Path $screens '04-restored.png')
+        Invoke-WinApp -Arguments @('ui', 'invoke', 'CloseMonitor', '-w', $monitor)
+        Wait-StValue $editor 'StRunCases' 'True' 'IsEnabled'
+        $monitor = $null
+        $source = Get-Content (Join-Path $outputRoot 'client/examples/room-controller/Cooling.st') -Raw
+        Invoke-WinApp -Arguments @('ui', 'set-value', 'StSource', $source.Replace('>= 30', '> 30'), '-w', $editor)
+        Wait-StValue $editor 'StMonitor' 'False' 'IsEnabled'
+        Invoke-WinApp -Arguments @('ui', 'invoke', 'StRunCases', '-w', $editor)
+        Wait-StValue $editor 'StEvaluationStatus' "저장된 사례 · $passingAfterEdit/$exampleCases 통과"
+        Wait-StValue $editor 'StMonitor' 'False' 'IsEnabled'
+        Invoke-WinApp -Arguments @('ui', 'set-value', 'StSource', $source.Replace('>= 30', '= 30'), '-w', $editor)
+        Wait-StValue $editor 'StEvaluationStatus' '검사 통과 · 미평가'
+        Invoke-WinApp -Arguments @('ui', 'invoke', 'StRunCases', '-w', $editor)
+        Wait-StValue $editor 'StEvaluationStatus' "저장된 사례 · $passingAfterEdit/$exampleCases 통과"
+        Wait-StValue $editor 'StMonitor' 'False' 'IsEnabled'
+        Save-StScreenshot $editor (Join-Path $screens '05-above-threshold-fails.png')
+        Write-ScenarioResult $run 'Monitor' @{
+            alarmRaisedAndCleared = $true; offlineEvaluationSuspended = $true
+            reconnected = $true; failedCasesBlocked = $true; equalityRuleBlocked = $true
+        }
+    } catch {
+        if ($monitor) { Save-StScreenshot $monitor (Join-Path $screens 'failure.png') }
+        throw
+    } finally {
+        Stop-OwnedProcess $client
+        Stop-OwnedProcess $api
+    }
+}
+
 function Invoke-StructuredText {
     $run = New-ScenarioRun 'StructuredText'
     $screens = Join-Path $run 'screenshots'
@@ -734,7 +805,7 @@ function Invoke-StructuredText {
 
         Wait-StValue $editor 'StEvaluationStatus' '검사 통과 · 미평가'
         Invoke-WinApp -Arguments @('ui', 'invoke', 'StRunCases', '-w', $editor)
-        Wait-StValue $editor 'StEvaluationStatus' '저장된 사례 · 3/3 통과'
+        Wait-StValue $editor 'StEvaluationStatus' "저장된 사례 · $exampleCases/$exampleCases 통과"
         Save-StScreenshot $editor (Join-Path $screens '01-cases-pass.png')
 
         $changed = $source.Replace('>= 30', '> 30')
@@ -742,11 +813,11 @@ function Invoke-StructuredText {
         Wait-StValue $editor 'StEvaluationStatus' '검사 통과 · 미평가'
         Save-StScreenshot $editor (Join-Path $screens '02-condition-edited.png')
         Invoke-WinApp -Arguments @('ui', 'invoke', 'StRunCases', '-w', $editor)
-        Wait-StValue $editor 'StEvaluationStatus' '저장된 사례 · 2/3 통과'
+        Wait-StValue $editor 'StEvaluationStatus' "저장된 사례 · $passingAfterEdit/$exampleCases 통과"
         Save-StScreenshot $editor (Join-Path $screens '03-boundary-fails.png')
         Invoke-WinApp -Arguments @('ui', 'set-value', 'StSource', $source, '-w', $editor)
         Invoke-WinApp -Arguments @('ui', 'invoke', 'StRunCases', '-w', $editor)
-        Wait-StValue $editor 'StEvaluationStatus' '저장된 사례 · 3/3 통과'
+        Wait-StValue $editor 'StEvaluationStatus' "저장된 사례 · $exampleCases/$exampleCases 통과"
         Save-StScreenshot $editor (Join-Path $screens '04-cases-pass-again.png')
 
         Invoke-WinApp -Arguments @('ui', 'set-value', 'StSource', $source.Replace('RoomTempC >=', 'Enabled >='), '-w', $editor)
@@ -780,14 +851,14 @@ function Invoke-StructuredText {
         $editor = Wait-ForNamedWindow '제어 프로젝트 · Structured Text' $client.Id
         Wait-StValue $editor 'StDocumentStatus' 'room-controller.stproj'
         Invoke-WinApp -Arguments @('ui', 'invoke', 'StRunCases', '-w', $editor)
-        Wait-StValue $editor 'StEvaluationStatus' '저장된 사례 · 2/3 통과'
+        Wait-StValue $editor 'StEvaluationStatus' "저장된 사례 · $passingAfterEdit/$exampleCases 통과"
 
         Write-Host '[StructuredText] Checking offline cases and API recovery'
         Stop-OwnedProcess $api; $api = $null
         Invoke-WinApp -Arguments @('ui', 'invoke', 'StFetchSnapshot', '-w', $editor)
         Wait-StValue $editor 'StSnapshotStatus' '가상 입력을 가져오지 못했습니다. 다시 시도해 주세요.'
         Invoke-WinApp -Arguments @('ui', 'invoke', 'StRunCases', '-w', $editor)
-        Wait-StValue $editor 'StEvaluationStatus' '저장된 사례 · 2/3 통과'
+        Wait-StValue $editor 'StEvaluationStatus' "저장된 사례 · $passingAfterEdit/$exampleCases 통과"
         $api = Start-Api $serverData $false (Join-Path $run 'logs-restarted')
         Invoke-WinApp -Arguments @('ui', 'invoke', 'StFetchSnapshot', '-w', $editor)
         Wait-StValue $editor 'StRunSnapshot' 'True' 'IsEnabled'
@@ -796,9 +867,9 @@ function Invoke-StructuredText {
         Save-StScreenshot $editor (Join-Path $screens '06-snapshot-evaluated.png')
 
         Write-ScenarioResult $run 'StructuredText' @{
-            initialCasesPassed = 3; changedCasesPassed = 2; restoredCasesPassed = 3
+            initialCasesPassed = $exampleCases; changedCasesPassed = $passingAfterEdit; restoredCasesPassed = $exampleCases
             diagnosticFocus = $true; brokenMappingBlocked = $true
-            reopenedCasesPassed = 2; offlineCasesPassed = 2; apiSnapshotEvaluated = $true
+            reopenedCasesPassed = $passingAfterEdit; offlineCasesPassed = $passingAfterEdit; apiSnapshotEvaluated = $true
         }
     } catch {
         if ($editor) {
@@ -826,7 +897,7 @@ foreach ($name in @('WPFDEMO_API_URL', 'WPFDEMO_SERVER_DATA_DIR', 'WPFDEMO_DEMO_
 }
 
 try {
-    $selectedScenarios = if ($Scenario -eq 'All') { @('Basic', 'ConcurrentLoan', 'LostResponse', 'ApiDown', 'RestartRecovery', 'LargeList', 'StructuredText') } else { @($Scenario) }
+    $selectedScenarios = if ($Scenario -eq 'All') { @('Basic', 'ConcurrentLoan', 'LostResponse', 'ApiDown', 'RestartRecovery', 'LargeList', 'StructuredText', 'Monitor') } else { @($Scenario) }
     foreach ($selected in $selectedScenarios) {
         switch ($selected) {
             'Basic' { Invoke-Basic }
@@ -836,6 +907,7 @@ try {
             'RestartRecovery' { Invoke-RestartRecovery }
             'LargeList' { Invoke-LargeList }
             'StructuredText' { Invoke-StructuredText }
+            'Monitor' { Invoke-Monitor }
         }
     }
 } finally {

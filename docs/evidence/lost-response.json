@@ -1,0 +1,30 @@
+{
+  "scenario": "LostResponse",
+  "result": "passed",
+  "verifiedAtUtc": "2026-12-12T10:54:33.9752340Z",
+  "evidence": {
+    "loggedAttempts": 2,
+    "beforeRetry": {
+      "equipmentId": 1001,
+      "status": "대여 중",
+      "activeLoanId": "74e865eb-d762-4e0b-a43c-bcefb2da76b7",
+      "borrowEvents": 1,
+      "returnEvents": 0,
+      "historyOperationIds": [
+        "1c490050-4ab5-4016-baa5-a798a2735411"
+      ]
+    },
+    "requestBodySha256": "b36fa6c93361ac1ea21db25bd316836a121646628f4351c16824f9d155ad3474",
+    "afterRetry": {
+      "equipmentId": 1001,
+      "status": "대여 중",
+      "activeLoanId": "74e865eb-d762-4e0b-a43c-bcefb2da76b7",
+      "borrowEvents": 1,
+      "returnEvents": 0,
+      "historyOperationIds": [
+        "1c490050-4ab5-4016-baa5-a798a2735411"
+      ]
+    },
+    "operationId": "1c490050-4ab5-4016-baa5-a798a2735411"
+  }
+}

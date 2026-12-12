@@ -4,6 +4,7 @@ using System.IO;
 using System.Runtime.Serialization;
 using System.Windows;
 using Microsoft.Win32;
+using WpfDemo.Monitoring;
 
 namespace WpfDemo.StructuredText
 {
@@ -11,13 +12,15 @@ namespace WpfDemo.StructuredText
     {
         private const string ProjectFilter = "Structured Text 프로젝트 (*.stproj)|*.stproj";
         private readonly StEditorViewModel _model;
+        private readonly HttpSimulatorApi _api;
         private readonly string _initialProjectPath;
 
         public StEditorWindow(string apiAddress, string initialProjectPath = null)
         {
             InitializeComponent();
             _initialProjectPath = initialProjectPath;
-            _model = new StEditorViewModel(new HttpSimulatorApi(apiAddress));
+            _api = new HttpSimulatorApi(apiAddress);
+            _model = new StEditorViewModel(_api);
             DataContext = _model;
             var workArea = SystemParameters.WorkArea;
             MinWidth = Math.Min(MinWidth, workArea.Width);
@@ -38,6 +41,13 @@ namespace WpfDemo.StructuredText
             if (!ConfirmDiscard()) return;
             RunFileAction("예제 열기", () => _model.Load(StProjectFile.OpenExample(
                 Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "examples", "room-controller")), null));
+        }
+
+        private void OpenMonitor(object sender, RoutedEventArgs e)
+        {
+            if (!_model.CanMonitor) return;
+            var monitor = new MonitorViewModel(_model.ProjectName, _model.VerifiedBindings);
+            new MonitorWindow(monitor, new SimulatorFeed(_api)) { Owner = this }.ShowDialog();
         }
 
         private void OpenProject(object sender, RoutedEventArgs e)

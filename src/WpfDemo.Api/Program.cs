@@ -18,6 +18,7 @@ var dropNextBorrowResponse = string.Equals(builder.Configuration["WPFDEMO_DEMO_D
 var faultUsed = 0;
 var diagnostics = new RecentApiDiagnostics();
 var app = builder.Build();
+app.UseWebSockets();
 
 app.Use(async (context, next) =>
 {
@@ -49,6 +50,7 @@ app.Use(async (context, next) =>
 
 app.MapGet("/api/diagnostics/recent", () => Results.Ok(diagnostics.GetRecent()));
 app.MapGet(SimulatorSignals.SnapshotPath, () => Results.Ok(SimulatorSignals.Capture(DateTime.UtcNow)));
+app.MapGet(SimulatorSignals.StreamPath, SimulatorStream.SendAsync);
 app.MapGet("/api/equipment", (HttpRequest request) =>
 {
     if (!TryReadPage(request, out var page, out var pageSize) || !ValidStatus(request.Query["status"].ToString()))

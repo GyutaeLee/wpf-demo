@@ -1,4 +1,5 @@
 using System.Windows;
+using System.Windows.Automation.Peers;
 using System.Windows.Controls;
 
 namespace WpfDemo.Controls
@@ -20,5 +21,7 @@ namespace WpfDemo.Controls
             get { return (string)GetValue(StatusProperty); }
             set { SetValue(StatusProperty, value); }
         }
+
+        protected override AutomationPeer OnCreateAutomationPeer() => new FrameworkElementAutomationPeer(this);
     }
 }

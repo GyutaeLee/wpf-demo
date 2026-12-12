@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using System.Net;
 using System.Net.Http.Json;
+using System.Net.WebSockets;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.Configuration;
@@ -8,6 +9,8 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Data.Sqlite;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using WpfDemo;
+using WpfDemo.Monitoring;
+using WpfDemo.StructuredText;
 
 namespace WpfDemo.Tests;
 
@@ -496,7 +499,61 @@ public sealed class ApiIntegrationTests
         Assert.AreEqual(TimeSpan.Zero, captured.Offset);
         var temperature = snapshot.Inputs.Single(value => value.SignalId == "room.temperature");
         Assert.IsTrue(temperature.Integer >= 29 && temperature.Integer <= 31);
-        Assert.AreEqual(true, snapshot.Inputs.Single(value => value.SignalId == "room.enabled").Boolean);
+        Assert.AreEqual(captured.Second % 20 < 15, snapshot.Inputs.Single(value => value.SignalId == "room.enabled").Boolean);
+    }
+
+    [TestMethod]
+    public async Task SimulatorStreamDeliversCompleteInputsAndAcknowledgesClose()
+    {
+        using var host = new TestApiHost();
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        using var socket = await host.OpenStreamAsync(timeout.Token);
+        var buffer = new byte[16384];
+        var first = await SimulatorFeed.ReceiveAsync(socket, buffer, timeout.Token);
+        var second = await SimulatorFeed.ReceiveAsync(socket, buffer, timeout.Token);
+        Assert.IsTrue(DateTimeOffset.Parse(second.CapturedAtUtc) > DateTimeOffset.Parse(first.CapturedAtUtc));
+        Assert.AreEqual(2, second.Inputs.Length);
+        await socket.CloseAsync(WebSocketCloseStatus.NormalClosure, "", timeout.Token);
+        Assert.AreEqual(WebSocketCloseStatus.NormalClosure, socket.CloseStatus);
+    }
+
+    [TestMethod]
+    public async Task SimulatorStreamClosesWhenASubscriberSendsData()
+    {
+        using var host = new TestApiHost();
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        using var socket = await host.OpenStreamAsync(timeout.Token);
+        var buffer = new byte[16384];
+        await SimulatorFeed.ReceiveAsync(socket, buffer, timeout.Token);
+        await socket.SendAsync(new ArraySegment<byte>(new byte[] { 65 }), WebSocketMessageType.Text, true, timeout.Token);
+        WebSocketReceiveResult reply;
+        do
+        {
+            reply = await socket.ReceiveAsync(new ArraySegment<byte>(buffer), timeout.Token);
+        } while (reply.MessageType != WebSocketMessageType.Close);
+        Assert.AreEqual(WebSocketCloseStatus.PolicyViolation, reply.CloseStatus);
+    }
+
+    [TestMethod]
+    public async Task SimulatorFeedRejectsAMessageLargerThanItsBuffer()
+    {
+        using var host = new TestApiHost();
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        using var socket = await host.OpenStreamAsync(timeout.Token);
+        await Assert.ThrowsExactlyAsync<InvalidDataException>(() =>
+            SimulatorFeed.ReceiveAsync(socket, new byte[16], timeout.Token));
+    }
+
+    [TestMethod]
+    public async Task SimulatorStreamRejectsBrowserRequestsAndOrdinaryHttpReads()
+    {
+        using var host = new TestApiHost();
+        using var read = await host.Client.GetAsync(SimulatorSignals.StreamPath);
+        Assert.AreEqual(HttpStatusCode.BadRequest, read.StatusCode);
+        using var request = new HttpRequestMessage(HttpMethod.Get, SimulatorSignals.StreamPath);
+        request.Headers.Add("Origin", "https://example.org");
+        using var response = await host.Client.SendAsync(request);
+        Assert.AreEqual(HttpStatusCode.Forbidden, response.StatusCode);
     }
 
     private sealed class TestApiHost : IDisposable
@@ -523,6 +580,9 @@ public sealed class ApiIntegrationTests
         }
 
         public Task<EquipmentListResponse> GetCatalogAsync() => Client.GetFromJsonAsync<EquipmentListResponse>("/api/equipment");
+
+        public Task<WebSocket> OpenStreamAsync(CancellationToken token) =>
+            _factory.Server.CreateWebSocketClient().ConnectAsync(new Uri("ws://localhost" + SimulatorSignals.StreamPath), token);
 
         public Task<HttpResponseMessage> SendBorrowAsync(EquipmentListResponse catalog, int equipmentId,
             string operationId, string note = "")

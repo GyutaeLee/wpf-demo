@@ -25,6 +25,14 @@
       "expected": [{ "signalId": "room.warning", "boolean": true }]
     },
     {
+      "name": "경계 초과",
+      "inputs": [
+        { "signalId": "room.temperature", "integer": 31 },
+        { "signalId": "room.enabled", "boolean": true }
+      ],
+      "expected": [{ "signalId": "room.warning", "boolean": true }]
+    },
+    {
       "name": "확인 비활성",
       "inputs": [
         { "signalId": "room.temperature", "integer": 31 },

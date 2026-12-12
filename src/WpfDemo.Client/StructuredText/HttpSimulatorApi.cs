@@ -27,14 +27,19 @@ namespace WpfDemo.StructuredText
             _client = client ?? Client;
         }
 
-        public async Task<SimulatorSnapshot> GetSnapshotAsync(CancellationToken cancellationToken)
+        internal Uri GetBaseAddress()
         {
             if (!Uri.TryCreate(_address, UriKind.Absolute, out var address) || address.Scheme != Uri.UriSchemeHttp ||
                 !address.IsLoopback || address.UserInfo.Length != 0 || address.AbsolutePath != "/" ||
                 address.Query.Length != 0 || address.Fragment.Length != 0)
                 throw new InvalidDataException("가상 입력은 로컬 HTTP API 주소에서만 가져올 수 있습니다.");
 
-            using (var request = new HttpRequestMessage(HttpMethod.Get, new Uri(address, SimulatorSignals.SnapshotPath)))
+            return address;
+        }
+
+        public async Task<SimulatorSnapshot> GetSnapshotAsync(CancellationToken cancellationToken)
+        {
+            using (var request = new HttpRequestMessage(HttpMethod.Get, new Uri(GetBaseAddress(), SimulatorSignals.SnapshotPath)))
             {
                 request.Headers.Add("X-Request-ID", Guid.NewGuid().ToString("D"));
                 using (var response = await _client.SendAsync(request, cancellationToken))
@@ -42,16 +47,21 @@ namespace WpfDemo.StructuredText
                     response.EnsureSuccessStatusCode();
                     using (var body = await response.Content.ReadAsStreamAsync())
                     {
-                        var snapshot = (SimulatorSnapshot)new DataContractJsonSerializer(typeof(SimulatorSnapshot)).ReadObject(body);
-                        if (snapshot == null ||
-                            !DateTime.TryParseExact(snapshot.CapturedAtUtc, "O", CultureInfo.InvariantCulture,
-                                DateTimeStyles.RoundtripKind, out var capturedAt) ||
-                            capturedAt.Kind != DateTimeKind.Utc || !HasExpectedInputs(snapshot.Inputs))
-                            throw new InvalidDataException("스냅샷 형식이 올바르지 않습니다.");
-                        return snapshot;
+                        return ReadSnapshot(body);
                     }
                 }
             }
+        }
+
+        internal static SimulatorSnapshot ReadSnapshot(Stream body)
+        {
+            var snapshot = (SimulatorSnapshot)new DataContractJsonSerializer(typeof(SimulatorSnapshot)).ReadObject(body);
+            if (snapshot == null ||
+                !DateTime.TryParseExact(snapshot.CapturedAtUtc, "O", CultureInfo.InvariantCulture,
+                    DateTimeStyles.RoundtripKind, out var capturedAt) ||
+                capturedAt.Kind != DateTimeKind.Utc || !HasExpectedInputs(snapshot.Inputs))
+                throw new InvalidDataException("스냅샷 형식이 올바르지 않습니다.");
+            return snapshot;
         }
 
         private static bool HasExpectedInputs(SignalValue[] inputs)

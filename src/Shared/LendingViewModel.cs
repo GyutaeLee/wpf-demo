@@ -214,6 +214,7 @@ namespace WpfDemo
         public bool HasRecoveryError { get { return _hasRecoveryError; } private set { Set(ref _hasRecoveryError, value); } }
         public bool HasConfirmedError { get { return _hasConfirmedError; } private set { Set(ref _hasConfirmedError, value); } }
         public bool HasPendingOperation { get { return _operations.Pending != null; } }
+        public bool ShowLastKnownStatus => IsOffline || HasPendingOperation || IsLoading;
         public bool CanNavigate { get { return !IsLoading && !IsSending && _operations.Pending == null && !IsDirty && !HasRecoveryError; } }
         public bool CanEdit { get { return HasSelection && !IsLoading && !IsSending && _operations.Pending == null && !IsOffline && !HasRecoveryError; } }
         public bool CanChooseBorrower { get { return CanEdit && SelectedItem.Status == EquipmentStates.Available; } }
@@ -793,6 +794,7 @@ namespace WpfDemo
             OnPropertyChanged(nameof(IsEmpty));
             OnPropertyChanged(nameof(HasNoResultsLoadError));
             OnPropertyChanged(nameof(HasStaleResults));
+            OnPropertyChanged(nameof(ShowLastKnownStatus));
             OnPropertyChanged(nameof(EquipmentTotalCount));
             OnPropertyChanged(nameof(EquipmentPageLabel));
             OnPropertyChanged(nameof(CanPreviousEquipmentPage));
