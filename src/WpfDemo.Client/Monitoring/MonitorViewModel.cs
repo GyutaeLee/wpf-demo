@@ -16,6 +16,7 @@ namespace WpfDemo.Monitoring
 {
     internal sealed class MonitorViewModel : INotifyPropertyChanged
     {
+        public const int TrendCapacity = 30;
         private readonly StBindings _bindings;
         private readonly List<MonitorEvent> _events = new List<MonitorEvent>();
         private readonly List<short> _temperatures = new List<short>();
@@ -64,7 +65,7 @@ namespace WpfDemo.Monitoring
             {
                 try
                 {
-                    await feed.ReadSessionAsync(Apply, cancellation);
+                    await feed.ReadSessionAsync((sample, stream) => Apply(sample, stream, DateTimeOffset.UtcNow), cancellation);
                 }
                 catch (Exception error) when (error is HttpRequestException || error is WebException ||
                     error is WebSocketException || error is IOException || error is OperationCanceledException ||
@@ -78,13 +79,18 @@ namespace WpfDemo.Monitoring
             }
         }
 
-        internal void Apply(SimulatorSnapshot sample, bool fromStream)
+        internal void Apply(SimulatorSnapshot sample, bool fromStream, DateTimeOffset receivedAt)
         {
             var captured = DateTimeOffset.Parse(sample.CapturedAtUtc, CultureInfo.InvariantCulture);
-            if (fromStream && _captured.HasValue && captured <= _captured.Value)
+            // Both processes run on the same PC. Even an ordered backlog can be stale.
+            if ((receivedAt - captured).Duration() > TimeSpan.FromSeconds(5))
+                throw new InvalidDataException("수집 시각이 현재 시각과 맞지 않습니다.");
+            if (captured < _captured || (IsLive && captured == _captured))
                 throw new InvalidDataException("수신 시각이 갱신되지 않았습니다.");
 
             var temperature = sample.Inputs.Single(input => input.SignalId == "room.temperature").Integer.Value;
+            if (temperature < 29 || temperature > 31)
+                throw new InvalidDataException("가상 온도 범위를 벗어났습니다.");
             var enabled = sample.Inputs.Single(input => input.SignalId == "room.enabled").Boolean.Value;
             _captured = captured;
             Temperature = temperature;
@@ -94,7 +100,6 @@ namespace WpfDemo.Monitoring
                 bool warning = _bindings.Evaluate(sample.Inputs).Single(output => output.SignalId == "room.warning").Boolean.Value;
                 if (!IsLive)
                 {
-                    _temperatures.Clear();
                     AddEvent(captured, "연결", _hasConnected ? "재연결 완료" : "수신 시작",
                         "HTTP 동기화 후 WebSocket 수신");
                     _hasConnected = true;
@@ -108,7 +113,7 @@ namespace WpfDemo.Monitoring
                 IsLive = true;
                 _retrying = false;
                 _temperatures.Add(temperature);
-                if (_temperatures.Count > 30) _temperatures.RemoveAt(0);
+                if (_temperatures.Count > TrendCapacity) _temperatures.RemoveAt(0);
                 Changed(nameof(Temperatures));
             }
             NotifyReading();
@@ -120,6 +125,8 @@ namespace WpfDemo.Monitoring
             _retrying = true;
             IsLive = false;
             _warning = null;
+            _temperatures.Clear();
+            Changed(nameof(Temperatures));
             AddEvent(DateTimeOffset.UtcNow, "연결", reason, "판정 보류 · 2초 후 재시도");
             NotifyReading();
         }

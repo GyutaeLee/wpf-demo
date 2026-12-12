@@ -518,6 +518,33 @@ public sealed class ApiIntegrationTests
     }
 
     [TestMethod]
+    public async Task SimulatorStreamClosesWhenASubscriberSendsData()
+    {
+        using var host = new TestApiHost();
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        using var socket = await host.OpenStreamAsync(timeout.Token);
+        var buffer = new byte[16384];
+        await SimulatorFeed.ReceiveAsync(socket, buffer, timeout.Token);
+        await socket.SendAsync(new ArraySegment<byte>(new byte[] { 65 }), WebSocketMessageType.Text, true, timeout.Token);
+        WebSocketReceiveResult reply;
+        do
+        {
+            reply = await socket.ReceiveAsync(new ArraySegment<byte>(buffer), timeout.Token);
+        } while (reply.MessageType != WebSocketMessageType.Close);
+        Assert.AreEqual(WebSocketCloseStatus.PolicyViolation, reply.CloseStatus);
+    }
+
+    [TestMethod]
+    public async Task SimulatorFeedRejectsAMessageLargerThanItsBuffer()
+    {
+        using var host = new TestApiHost();
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        using var socket = await host.OpenStreamAsync(timeout.Token);
+        await Assert.ThrowsExactlyAsync<InvalidDataException>(() =>
+            SimulatorFeed.ReceiveAsync(socket, new byte[16], timeout.Token));
+    }
+
+    [TestMethod]
     public async Task SimulatorStreamRejectsBrowserRequestsAndOrdinaryHttpReads()
     {
         using var host = new TestApiHost();

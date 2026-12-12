@@ -43,8 +43,7 @@ namespace WpfDemo.Monitoring
 
         private void ReadingChanged(object sender, PropertyChangedEventArgs e)
         {
-            if (e.PropertyName == nameof(MonitorViewModel.Temperatures) ||
-                e.PropertyName == nameof(MonitorViewModel.IsLive)) DrawTrend();
+            if (e.PropertyName == nameof(MonitorViewModel.Temperatures)) DrawTrend();
         }
 
         private void OnPlotSizeChanged(object sender, SizeChangedEventArgs e) => DrawTrend();
@@ -57,7 +56,7 @@ namespace WpfDemo.Monitoring
             {
                 for (var i = 0; i < values.Count; i++)
                 {
-                    double x = i * Plot.ActualWidth / 29;
+                    double x = i * Plot.ActualWidth / (MonitorViewModel.TrendCapacity - 1);
                     double y = (31 - values[i]) * Plot.ActualHeight / 2;
                     if (i > 0) points.Add(new Point(x, points[points.Count - 1].Y));
                     points.Add(new Point(x, y));
