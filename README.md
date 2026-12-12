@@ -38,6 +38,6 @@ Windows 테스트에서 요청을 2회 보냈지만 **대여 이력은 1건**만
 
 ## Windows에서 실행
 
-[Windows x64 패키지 다운로드](https://github.com/GyutaeLee/wpf-demo/actions/runs/48986372945/artifacts/16622132100) · [실행 방법](docs/testing.md#windows에서-앱-실행)
+[Windows x64 다운로드 (ZIP)](https://github.com/GyutaeLee/wpf-demo/releases/download/v0.3.0/wpf-demo-windows-demo.zip) · [v0.3.0 릴리스 노트](https://github.com/GyutaeLee/wpf-demo/releases/tag/v0.3.0) · [실행 방법](docs/testing.md#windows에서-앱-실행)
 
 로컬 API와 가상 신호를 사용합니다. 실제 PLC 제어와 산업용 프로토콜은 지원하지 않습니다.

@@ -4,7 +4,7 @@
 
 ## 실행 준비
 
-1. [Windows 검증 패키지](../README.md#windows에서-실행)에서 `wpf-demo-windows-demo.zip`을 꺼내 압축을 풉니다.
+1. [Windows x64 실행 패키지](../README.md#windows에서-실행)를 내려받아 압축을 풉니다.
 2. 검증한 커밋 ID, Windows 버전, 화면 해상도와 배율을 아래 양식에 적습니다. 수정한 소스를 빌드했다면 변경 파일도 적습니다.
 3. ZIP을 푼 폴더에서 PowerShell 창 두 개를 엽니다. 두 창 모두 같은 폴더에 있어야 합니다.
 

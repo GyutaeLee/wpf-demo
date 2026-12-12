@@ -2,7 +2,7 @@
 
 ## Windows에서 앱 실행
 
-1. [Windows 검증 패키지](../README.md#windows에서-실행)에서 `wpf-demo-windows-demo.zip`을 꺼내 압축을 풉니다.
+1. [Windows x64 실행 패키지](../README.md#windows에서-실행)를 내려받아 압축을 풉니다.
 2. 압축을 푼 폴더에서 PowerShell 창 두 개를 엽니다.
 3. 첫 창에서 API를 실행하고, 두 번째 창에서 WPF 앱을 실행합니다.
 
