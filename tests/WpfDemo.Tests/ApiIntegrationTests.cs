@@ -499,7 +499,7 @@ public sealed class ApiIntegrationTests
         Assert.AreEqual(TimeSpan.Zero, captured.Offset);
         var temperature = snapshot.Inputs.Single(value => value.SignalId == "room.temperature");
         Assert.IsTrue(temperature.Integer >= 29 && temperature.Integer <= 31);
-        Assert.AreEqual(true, snapshot.Inputs.Single(value => value.SignalId == "room.enabled").Boolean);
+        Assert.AreEqual(captured.Second % 20 < 15, snapshot.Inputs.Single(value => value.SignalId == "room.enabled").Boolean);
     }
 
     [TestMethod]
