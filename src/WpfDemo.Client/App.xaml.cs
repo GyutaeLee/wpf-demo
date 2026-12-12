@@ -2,6 +2,7 @@ using System.Windows;
 using System;
 using System.IO;
 using System.Windows.Media;
+using WpfDemo.StructuredText;
 
 namespace WpfDemo
 {
@@ -12,6 +13,13 @@ namespace WpfDemo
             base.OnStartup(e);
             var apiAddress = Environment.GetEnvironmentVariable("WPFDEMO_API_URL");
             if (string.IsNullOrWhiteSpace(apiAddress)) apiAddress = "http://127.0.0.1:5187";
+            if (e.Args.Length == 1 && e.Args[0].EndsWith(".stproj", StringComparison.OrdinalIgnoreCase))
+            {
+                MainWindow = new StEditorWindow(apiAddress, e.Args[0]);
+                MainWindow.Show();
+                return;
+            }
+
             var dataDirectory = Environment.GetEnvironmentVariable("WPFDEMO_CLIENT_DATA_DIR");
             if (string.IsNullOrWhiteSpace(dataDirectory))
                 dataDirectory = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "wpf-demo", "client");
@@ -49,7 +57,7 @@ namespace WpfDemo
             var viewModel = new LendingViewModel(new HttpLendingApi(apiAddress, requestLog), store,
                 apiAddress, string.Equals(label, "B", StringComparison.OrdinalIgnoreCase) ? "B" : "A", cache,
                 requestLog, () => WindowDpi(window), diagnosticsOutputDirectory);
-            window = new MainWindow { DataContext = viewModel, Title = string.IsNullOrWhiteSpace(label) ? "wpf-demo — 장비 대여" : "wpf-demo — 클라이언트 " + label };
+            window = new MainWindow(apiAddress) { DataContext = viewModel, Title = string.IsNullOrWhiteSpace(label) ? "wpf-demo — 장비 대여" : "wpf-demo — 클라이언트 " + label };
             window.Closed += (sender, args) => { store.Dispose(); cache?.Dispose(); };
             MainWindow = window;
             window.Show();

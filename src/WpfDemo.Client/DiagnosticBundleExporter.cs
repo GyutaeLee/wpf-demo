@@ -18,6 +18,7 @@ namespace WpfDemo
         private static readonly string[] ServerRoutes =
         {
             "GET /api/diagnostics/recent",
+            "GET " + StructuredText.SimulatorSignals.SnapshotPath,
             "GET /api/equipment/{id:int}",
             "GET /api/equipment/{id:int}/history",
             "GET /api/borrowers",

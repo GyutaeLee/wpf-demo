@@ -18,11 +18,11 @@ API는 `http://127.0.0.1:5187`에서 실행됩니다. API에는 런타임이 포
 
 ## GitHub Actions에서 Windows 화면 보기
 
-현재 Windows 워크플로는 자동으로 push나 pull request마다 실행되지 않습니다. [Windows workflow](https://github.com/GyutaeLee/wpf-demo/actions/workflows/windows.yml)에서 `Run workflow`를 눌러 `main`을 선택하면 Windows 러너가 빌드·테스트와 여섯 UI 시나리오를 실행합니다.
+Windows 워크플로는 수동 실행합니다. [Windows workflow](https://github.com/GyutaeLee/wpf-demo/actions/workflows/windows.yml)에서 `Run workflow`를 눌러 검증할 브랜치를 선택합니다. `All`은 모든 UI 시나리오를, `StructuredText`는 편집기 UI 시나리오를 실행합니다. 두 선택 모두 WPF 빌드와 자동 테스트를 실행합니다.
 
-실행 결과 페이지에서 `wpf-demo-windows` 아티팩트를 내려받습니다. 실행 ZIP, 테스트 결과와 시나리오별 `runs` 폴더가 들어 있습니다. 성공한 시나리오에는 PNG·MP4와 `result.json`이 포함됩니다. 아티팩트는 해당 Actions 실행에 연결된 파일이며 저장소나 Release에 자동으로 추가되지 않습니다. 저장소의 `docs/videos`에 있는 짧은 예시 영상은 별도로 저장한 파일입니다. 아티팩트는 기본 90일 보관되며 저장소 설정에 따라 기간이 달라질 수 있습니다. [GitHub 보관 안내](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/remove-workflow-artifacts)
+실행 결과 페이지에서 `wpf-demo-windows` 아티팩트를 내려받습니다. 실행 ZIP, 테스트 결과, 시나리오별 `runs` 폴더가 들어 있습니다. 시나리오 폴더에는 PNG 캡처와 `result.json`이 있으며, 대여 시나리오의 녹화는 MP4로 저장합니다. 아티팩트는 해당 Actions 실행에 연결됩니다. 아티팩트는 기본 90일 보관되며 저장소 설정에 따라 기간이 달라질 수 있습니다. [GitHub 보관 안내](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/remove-workflow-artifacts)
 
-Mac에서도 캡처와 영상을 내려받아 볼 수 있지만, 러너 화면을 실시간으로 조작할 수는 없습니다. 쓰기 권한이 있으면 위 페이지에서 새 실행을 시작할 수 있습니다. [마지막으로 문서에 확인한 성공 실행](https://github.com/GyutaeLee/wpf-demo/actions/runs/37271558473)은 MSTest 56개와 여섯 UI 시나리오를 통과했습니다.
+Mac에서도 캡처와 영상을 내려받아 볼 수 있습니다. [장비 대여 릴리스의 Windows 실행](https://github.com/GyutaeLee/wpf-demo/actions/runs/37271558473)은 MSTest 56개와 여섯 UI 시나리오를 통과했습니다.
 
 ## Windows에서 자동 시나리오 실행
 
@@ -30,10 +30,11 @@ Mac에서도 캡처와 영상을 내려받아 볼 수 있지만, 러너 화면�
 
 ```powershell
 pwsh -ExecutionPolicy Bypass -File .\scripts\Start-Demo.ps1 -Scenario Basic
+pwsh -ExecutionPolicy Bypass -File .\scripts\Start-Demo.ps1 -Scenario StructuredText
 pwsh -ExecutionPolicy Bypass -File .\scripts\Start-Demo.ps1 -Scenario All
 ```
 
-`All`은 `Basic`, `ConcurrentLoan`, `LostResponse`, `ApiDown`, `RestartRecovery`, `LargeList`를 차례로 실행합니다. 각 실행은 `runs` 아래 새 폴더에 결과와 캡처를 남기며, 대량 목록 시나리오는 별도 데이터베이스에 장비 10,000개와 이력 20,000건을 준비합니다. 고정 규칙으로 생성하므로 데이터는 무작위로 바뀌지 않습니다. 스크립트는 포트 `5187`을 이미 사용 중이면 기존 프로세스를 건드리지 않고 중단합니다.
+`All`은 `Basic`, `ConcurrentLoan`, `LostResponse`, `ApiDown`, `RestartRecovery`, `LargeList`, `StructuredText`를 차례로 실행합니다. 각 실행은 `runs` 아래 새 폴더에 결과와 캡처를 남기며, 대량 목록 시나리오는 별도 데이터베이스에 장비 10,000개와 이력 20,000건을 준비합니다. 스크립트는 포트 `5187`을 이미 사용 중이면 기존 프로세스를 건드리지 않고 중단합니다.
 
 ## 테스트와 검증 범위
 

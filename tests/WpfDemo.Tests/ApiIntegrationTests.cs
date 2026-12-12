@@ -485,6 +485,20 @@ public sealed class ApiIntegrationTests
         finally { Directory.Delete(path, recursive: true); }
     }
 
+    [TestMethod]
+    public async Task SimulatorSnapshotUsesTheWireContractReadByTheEditor()
+    {
+        using var host = new TestApiHost();
+        var api = new WpfDemo.StructuredText.HttpSimulatorApi(host.Client.BaseAddress.ToString(), host.Client);
+        var snapshot = await api.GetSnapshotAsync(CancellationToken.None);
+
+        Assert.IsTrue(DateTimeOffset.TryParse(snapshot.CapturedAtUtc, out var captured));
+        Assert.AreEqual(TimeSpan.Zero, captured.Offset);
+        var temperature = snapshot.Inputs.Single(value => value.SignalId == "room.temperature");
+        Assert.IsTrue(temperature.Integer >= 29 && temperature.Integer <= 31);
+        Assert.AreEqual(true, snapshot.Inputs.Single(value => value.SignalId == "room.enabled").Boolean);
+    }
+
     private sealed class TestApiHost : IDisposable
     {
         private readonly string _directory;

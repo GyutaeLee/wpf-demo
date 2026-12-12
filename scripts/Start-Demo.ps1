@@ -1,5 +1,5 @@
 param(
-    [ValidateSet('Basic', 'ConcurrentLoan', 'LostResponse', 'ApiDown', 'RestartRecovery', 'LargeList', 'All')]
+    [ValidateSet('Basic', 'ConcurrentLoan', 'LostResponse', 'ApiDown', 'RestartRecovery', 'LargeList', 'StructuredText', 'All')]
     [string]$Scenario = 'Basic',
     [string]$OutputRoot = ''
 )
@@ -31,6 +31,19 @@ public struct DemoWindowRect {
 }
 
 public static class DemoWindowApi {
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+    private static extern IntPtr FindWindow(string className, string windowName);
+
+    [DllImport("user32.dll")]
+    private static extern uint GetWindowThreadProcessId(IntPtr window, out uint processId);
+
+    public static IntPtr FindWindowByTitle(string title, uint processId) {
+        var window = FindWindow(null, title);
+        uint owner;
+        return window != IntPtr.Zero && GetWindowThreadProcessId(window, out owner) != 0 && owner == processId
+            ? window : IntPtr.Zero;
+    }
+
     [DllImport("user32.dll")]
     public static extern bool MoveWindow(IntPtr handle, int x, int y, int width, int height, bool repaint);
 
@@ -676,6 +689,130 @@ function Invoke-LargeList {
     }
 }
 
+function Wait-ForNamedWindow {
+    param([string]$Title, [int]$ProcessId)
+    for ($attempt = 0; $attempt -lt 60; $attempt++) {
+        $handle = [DemoWindowApi]::FindWindowByTitle($Title, $ProcessId)
+        if ($handle -ne [IntPtr]::Zero) { return [string]$handle.ToInt64() }
+        Start-Sleep -Milliseconds 250
+    }
+    & winapp ui list-windows -a ([string]$ProcessId) --json | Write-Host
+    throw "Window did not open: $Title"
+}
+
+function Start-StProject {
+    param([string]$Path)
+    return Start-Process -FilePath $clientExecutable -ArgumentList ('"{0}"' -f $Path) -PassThru
+}
+
+function Wait-StValue {
+    param([string]$Window, [string]$Selector, [string]$Value, [string]$Property)
+    $criteria = @('--value', $Value)
+    if ($Property) { $criteria += @('--property', $Property) }
+    Invoke-WinApp -Arguments (@('ui', 'wait-for', $Selector, '-w', $Window, '-t', '15000') + $criteria)
+}
+
+function Save-StScreenshot {
+    param([string]$Window, [string]$Path)
+    New-Item -ItemType Directory -Force (Split-Path $Path -Parent) | Out-Null
+    Invoke-WinApp -Arguments @('ui', 'screenshot', '-w', $Window, '--output', $Path)
+    if (-not (Test-Path $Path) -or (Get-Item $Path).Length -lt 1000) { throw "Screenshot was not captured: $Path" }
+}
+
+function Invoke-StructuredText {
+    $run = New-ScenarioRun 'StructuredText'
+    $screens = Join-Path $run 'screenshots'
+    $serverData = Join-Path $run 'server'
+    $api = $null; $client = $null; $editor = $null
+    try {
+        $api = Start-Api $serverData $false (Join-Path $run 'logs')
+        $client = Start-Client (Join-Path $run 'client-A') 'A'
+        Invoke-Ui -Verb 'invoke' -Selector 'OpenStEditor' -ProcessId $client.Id
+        $editor = Wait-ForNamedWindow '제어 프로젝트 · Structured Text' $client.Id
+        $example = Join-Path $outputRoot 'client/examples/room-controller'
+        $source = Get-Content (Join-Path $example 'Cooling.st') -Raw
+
+        Wait-StValue $editor 'StEvaluationStatus' '검사 통과 · 미평가'
+        Invoke-WinApp -Arguments @('ui', 'invoke', 'StRunCases', '-w', $editor)
+        Wait-StValue $editor 'StEvaluationStatus' '저장된 사례 · 3/3 통과'
+        Save-StScreenshot $editor (Join-Path $screens '01-cases-pass.png')
+
+        $changed = $source.Replace('>= 30', '> 30')
+        Invoke-WinApp -Arguments @('ui', 'set-value', 'StSource', $changed, '-w', $editor)
+        Wait-StValue $editor 'StEvaluationStatus' '검사 통과 · 미평가'
+        Save-StScreenshot $editor (Join-Path $screens '02-condition-edited.png')
+        Invoke-WinApp -Arguments @('ui', 'invoke', 'StRunCases', '-w', $editor)
+        Wait-StValue $editor 'StEvaluationStatus' '저장된 사례 · 2/3 통과'
+        Save-StScreenshot $editor (Join-Path $screens '03-boundary-fails.png')
+        Invoke-WinApp -Arguments @('ui', 'set-value', 'StSource', $source, '-w', $editor)
+        Invoke-WinApp -Arguments @('ui', 'invoke', 'StRunCases', '-w', $editor)
+        Wait-StValue $editor 'StEvaluationStatus' '저장된 사례 · 3/3 통과'
+        Save-StScreenshot $editor (Join-Path $screens '04-cases-pass-again.png')
+
+        Invoke-WinApp -Arguments @('ui', 'set-value', 'StSource', $source.Replace('RoomTempC >=', 'Enabled >='), '-w', $editor)
+        Wait-StValue $editor 'StEvaluationStatus' '진단을 확인해 주세요.'
+        Wait-StValue $editor 'StRunCases' 'False' 'IsEnabled'
+        Invoke-WinApp -Arguments @('ui', 'invoke', 'StDiagnostic', '-w', $editor)
+        Wait-StValue $editor 'StSource' 'True' 'HasKeyboardFocus'
+        Save-StScreenshot $editor (Join-Path $screens '05-type-diagnostic.png')
+        Invoke-WinApp -Arguments @('ui', 'set-value', 'StSource', $source.Replace('RoomTempC', 'NewTemperature'), '-w', $editor)
+        Wait-StValue $editor 'StEvaluationStatus' '진단을 확인해 주세요.'
+        Wait-StValue $editor 'StRunCases' 'False' 'IsEnabled'
+        Invoke-WinApp -Arguments @('ui', 'set-value', 'StSource', $changed, '-w', $editor)
+        Wait-StValue $editor 'StEvaluationStatus' '검사 통과 · 미평가'
+
+        Write-Host '[StructuredText] Saving and reopening the edited project'
+        $savedProject = Join-Path $run 'room-controller.stproj'
+        Add-Type -AssemblyName System.IO.Compression.FileSystem
+        [System.IO.Compression.ZipFile]::CreateFromDirectory($example, $savedProject)
+        $originalHash = (Get-FileHash $savedProject).Hash
+        Stop-OwnedProcess $client; $client = $null; $editor = $null
+        $client = Start-StProject $savedProject
+        $editor = Wait-ForNamedWindow '제어 프로젝트 · Structured Text' $client.Id
+        Wait-StValue $editor 'StDocumentStatus' 'room-controller.stproj'
+        Invoke-WinApp -Arguments @('ui', 'set-value', 'StSource', $changed, '-w', $editor)
+        Wait-StValue $editor 'StDocumentStatus' 'room-controller.stproj · 저장되지 않은 변경'
+        Invoke-WinApp -Arguments @('ui', 'invoke', 'StSaveProject', '-w', $editor)
+        Wait-StValue $editor 'StDocumentStatus' 'room-controller.stproj'
+        if ((Get-FileHash $savedProject).Hash -eq $originalHash) { throw 'The editor did not update the project package.' }
+        Stop-OwnedProcess $client; $client = $null; $editor = $null
+        $client = Start-StProject $savedProject
+        $editor = Wait-ForNamedWindow '제어 프로젝트 · Structured Text' $client.Id
+        Wait-StValue $editor 'StDocumentStatus' 'room-controller.stproj'
+        Invoke-WinApp -Arguments @('ui', 'invoke', 'StRunCases', '-w', $editor)
+        Wait-StValue $editor 'StEvaluationStatus' '저장된 사례 · 2/3 통과'
+
+        Write-Host '[StructuredText] Checking offline cases and API recovery'
+        Stop-OwnedProcess $api; $api = $null
+        Invoke-WinApp -Arguments @('ui', 'invoke', 'StFetchSnapshot', '-w', $editor)
+        Wait-StValue $editor 'StSnapshotStatus' '가상 입력을 가져오지 못했습니다. 다시 시도해 주세요.'
+        Invoke-WinApp -Arguments @('ui', 'invoke', 'StRunCases', '-w', $editor)
+        Wait-StValue $editor 'StEvaluationStatus' '저장된 사례 · 2/3 통과'
+        $api = Start-Api $serverData $false (Join-Path $run 'logs-restarted')
+        Invoke-WinApp -Arguments @('ui', 'invoke', 'StFetchSnapshot', '-w', $editor)
+        Wait-StValue $editor 'StRunSnapshot' 'True' 'IsEnabled'
+        Invoke-WinApp -Arguments @('ui', 'invoke', 'StRunSnapshot', '-w', $editor)
+        Wait-StValue $editor 'StEvaluationStatus' '가상 장비 스냅샷 · 평가 완료'
+        Save-StScreenshot $editor (Join-Path $screens '06-snapshot-evaluated.png')
+
+        Write-ScenarioResult $run 'StructuredText' @{
+            initialCasesPassed = 3; changedCasesPassed = 2; restoredCasesPassed = 3
+            diagnosticFocus = $true; brokenMappingBlocked = $true
+            reopenedCasesPassed = 2; offlineCasesPassed = 2; apiSnapshotEvaluated = $true
+        }
+    } catch {
+        if ($editor) {
+            & winapp ui list-windows -a ([string]$client.Id) --json | Write-Host
+            & winapp ui get-value 'StDocumentStatus' -w $editor --json | Write-Host
+            & winapp ui screenshot -a ([string]$client.Id) --output (Join-Path $screens 'failure.png') | Write-Host
+        }
+        throw
+    } finally {
+        Stop-OwnedProcess $client
+        Stop-OwnedProcess $api
+    }
+}
+
 if (-not (Test-Path $apiExecutable)) { throw "API executable was not found: $apiExecutable" }
 if (-not (Test-Path $clientExecutable)) { throw "WPF client was not found: $clientExecutable" }
 $version = (& winapp --version 2>&1 | Out-String).Trim()
@@ -689,7 +826,7 @@ foreach ($name in @('WPFDEMO_API_URL', 'WPFDEMO_SERVER_DATA_DIR', 'WPFDEMO_DEMO_
 }
 
 try {
-    $selectedScenarios = if ($Scenario -eq 'All') { @('Basic', 'ConcurrentLoan', 'LostResponse', 'ApiDown', 'RestartRecovery', 'LargeList') } else { @($Scenario) }
+    $selectedScenarios = if ($Scenario -eq 'All') { @('Basic', 'ConcurrentLoan', 'LostResponse', 'ApiDown', 'RestartRecovery', 'LargeList', 'StructuredText') } else { @($Scenario) }
     foreach ($selected in $selectedScenarios) {
         switch ($selected) {
             'Basic' { Invoke-Basic }
@@ -698,6 +835,7 @@ try {
             'ApiDown' { Invoke-ApiDown }
             'RestartRecovery' { Invoke-RestartRecovery }
             'LargeList' { Invoke-LargeList }
+            'StructuredText' { Invoke-StructuredText }
         }
     }
 } finally {
