@@ -374,12 +374,13 @@ function Wait-ForOperationLog {
     param([string]$LogDirectory, [string]$OperationId, [int]$MinimumOccurrences = 2)
     $stdout = Join-Path $LogDirectory 'api.stdout.log'
     $stderr = Join-Path $LogDirectory 'api.stderr.log'
+    $completion = 'Request [0-9a-f-]{36} finished with \d{3} in \d+ ms; operation ' + [regex]::Escape($OperationId)
     for ($attempt = 0; $attempt -lt 30; $attempt++) {
         $logs = ''
         foreach ($path in @($stdout, $stderr)) {
             if (Test-Path $path) { $logs += Get-Content $path -Raw }
         }
-        $count = [regex]::Matches($logs, [regex]::Escape($OperationId)).Count
+        $count = [regex]::Matches($logs, $completion).Count
         if ($count -ge $MinimumOccurrences) { return $count }
         Start-Sleep -Milliseconds 250
     }

@@ -34,26 +34,28 @@ public sealed class LendingStore
         using var transaction = connection.BeginTransaction();
         var normalizedQuery = (query ?? "").Trim();
         var normalizedStatus = status == EquipmentStates.All ? "" : (status ?? "");
-        var where = "($query = '' OR instr(lower(e.Code), lower($query)) > 0 OR instr(lower(e.Name), lower($query)) > 0 OR instr(lower(e.Category), lower($query)) > 0) AND ($status = '' OR e.Status = $status)";
+        const string filter = """
+            ($query = '' OR instr(lower(e.Code), lower($query)) > 0 OR instr(lower(e.Name), lower($query)) > 0 OR instr(lower(e.Category), lower($query)) > 0)
+            AND ($status = '' OR e.Status = $status)
+            """;
         int totalCount;
         using (var count = connection.CreateCommand())
         {
             count.Transaction = transaction;
-            count.CommandText = "SELECT COUNT(*) FROM Equipment e WHERE " + where + ";";
+            count.CommandText = "SELECT COUNT(*) FROM Equipment e WHERE " + filter + ";";
             count.Parameters.AddWithValue("$query", normalizedQuery);
             count.Parameters.AddWithValue("$status", normalizedStatus);
             totalCount = Convert.ToInt32(count.ExecuteScalar(), System.Globalization.CultureInfo.InvariantCulture);
         }
         using var command = connection.CreateCommand();
         command.Transaction = transaction;
-        command.CommandText = """
+        command.CommandText = $"""
             SELECT e.Id, e.Code, e.Name, e.Category, e.Status, e.Version,
                    l.Id, l.BorrowerId, b.DisplayName, l.BorrowedAtUtc
             FROM Equipment e
             LEFT JOIN Loans l ON l.EquipmentId = e.Id AND l.ReturnedAtUtc IS NULL
             LEFT JOIN Borrowers b ON b.Id = l.BorrowerId
-            WHERE ($query = '' OR instr(lower(e.Code), lower($query)) > 0 OR instr(lower(e.Name), lower($query)) > 0 OR instr(lower(e.Category), lower($query)) > 0)
-              AND ($status = '' OR e.Status = $status)
+            WHERE {filter}
             ORDER BY e.Id
             LIMIT $pageSize OFFSET $offset;
             """;

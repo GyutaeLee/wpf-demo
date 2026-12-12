@@ -27,20 +27,23 @@ app.Use(async (context, next) =>
     try { await next(); }
     finally
     {
+        var endpoint = context.GetEndpoint();
+        var elapsedMilliseconds = watch.ElapsedMilliseconds;
         diagnostics.Record(new RequestDiagnosticEvent
         {
             RequestId = requestId,
             OccurredAtUtc = DateTime.UtcNow.ToString("O", System.Globalization.CultureInfo.InvariantCulture),
             Method = context.Request.Method,
-            Route = context.GetEndpoint()?.DisplayName ?? "unmatched",
+            Route = endpoint?.DisplayName ?? "unmatched",
             StatusCode = context.Response.StatusCode,
-            ElapsedMilliseconds = watch.ElapsedMilliseconds
+            ElapsedMilliseconds = elapsedMilliseconds
         });
-        if (context.Request.Path.Value?.EndsWith("/borrow", StringComparison.Ordinal) == true ||
-            context.Request.Path.Value?.EndsWith("/return", StringComparison.Ordinal) == true)
+        if (HttpMethods.IsPost(context.Request.Method) && endpoint is RouteEndpoint
+            {
+                RoutePattern.RawText: "/api/equipment/{id:int}/borrow" or "/api/equipment/{id:int}/return"
+            })
             app.Logger.LogInformation("Request {RequestId} finished with {StatusCode} in {ElapsedMilliseconds} ms; operation {OperationId}",
-                requestId, context.Response.StatusCode, watch.ElapsedMilliseconds,
-                context.Request.Headers["Idempotency-Key"].ToString());
+                requestId, context.Response.StatusCode, elapsedMilliseconds, ReadOperationId(context.Request));
     }
 });
 
@@ -83,8 +86,7 @@ app.MapPost("/api/equipment/{id:int}/borrow", async (int id, HttpContext context
     try { execution = store.Borrow(id, request, operationId, fingerprint, DateTime.UtcNow); }
     catch (SqliteException ex)
     {
-        app.Logger.LogWarning("Operation {OperationId} could not be committed because the database was busy: {ErrorCode}", operationId, ex.SqliteErrorCode);
-        return Results.Json(new ApiErrorResponse { Code = "StorageUnavailable", Message = "저장소가 사용 중입니다. 같은 요청을 다시 시도해 주세요." }, statusCode: 503);
+        return StorageUnavailable(app.Logger, operationId, ex);
     }
     if (dropNextBorrowResponse && execution.StatusCode == 200 && !execution.Replayed && Interlocked.Exchange(ref faultUsed, 1) == 0)
     {
@@ -111,13 +113,23 @@ app.MapPost("/api/equipment/{id:int}/return", async (int id, HttpContext context
     try { execution = store.Return(id, request, operationId, fingerprint, DateTime.UtcNow); }
     catch (SqliteException ex)
     {
-        app.Logger.LogWarning("Operation {OperationId} could not be committed because the database was busy: {ErrorCode}", operationId, ex.SqliteErrorCode);
-        return Results.Json(new ApiErrorResponse { Code = "StorageUnavailable", Message = "저장소가 사용 중입니다. 같은 요청을 다시 시도해 주세요." }, statusCode: 503);
+        return StorageUnavailable(app.Logger, operationId, ex);
     }
     return Results.Json(execution.Response, statusCode: execution.StatusCode);
 });
 
 app.Run();
+
+static IResult StorageUnavailable(ILogger logger, string operationId, SqliteException error)
+{
+    logger.LogWarning("Operation {OperationId} could not be committed. SQLite error {ErrorCode}, extended error {ExtendedErrorCode}",
+        operationId, error.SqliteErrorCode, error.SqliteExtendedErrorCode);
+    return Results.Json(new ApiErrorResponse
+    {
+        Code = "StorageUnavailable",
+        Message = "저장소에서 요청을 처리하지 못했습니다. 같은 요청을 다시 시도해 주세요."
+    }, statusCode: 503);
+}
 
 static async Task<T> ReadCommand<T>(HttpRequest request) where T : class
 {

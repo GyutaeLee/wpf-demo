@@ -25,6 +25,7 @@ function Measure-Endpoint([string] $Name, [string] $Path) {
     for ($index = 0; $index -lt $totalRequests; $index++) {
         $request = [System.Net.Http.HttpRequestMessage]::new([System.Net.Http.HttpMethod]::Get, ([Uri]::new([Uri]($BaseAddress.TrimEnd('/') + '/'), $Path.TrimStart('/'))))
         $watch = [System.Diagnostics.Stopwatch]::StartNew()
+        $response = $null
         try {
             $response = $client.SendAsync($request, [System.Net.Http.HttpCompletionOption]::ResponseContentRead).GetAwaiter().GetResult()
             $bytes = $response.Content.ReadAsByteArrayAsync().GetAwaiter().GetResult()
@@ -41,13 +42,13 @@ function Measure-Endpoint([string] $Name, [string] $Path) {
                     $totalCount = $itemCount
                 } else {
                     $items = [System.Text.Json.JsonElement]::new()
-                    if ($root.ValueKind -eq [System.Text.Json.JsonValueKind]::Object -and $root.TryGetProperty('items', [ref]$items)) {
+                    if ($root.ValueKind -eq [System.Text.Json.JsonValueKind]::Object -and
+                        $root.TryGetProperty('items', [ref]$items) -and $items.ValueKind -eq [System.Text.Json.JsonValueKind]::Array) {
                         $itemCount = $items.GetArrayLength()
                         $totalElement = [System.Text.Json.JsonElement]::new()
                         $totalCount = if ($root.TryGetProperty('totalCount', [ref]$totalElement)) { $totalElement.GetInt32() } else { $itemCount }
                     } else {
-                        $itemCount = 0
-                        $totalCount = 0
+                        throw "GET $Path did not return a collection to measure."
                     }
                 }
             } finally {
@@ -60,8 +61,8 @@ function Measure-Endpoint([string] $Name, [string] $Path) {
                 $itemCounts.Add($itemCount)
                 $totalCounts.Add($totalCount)
             }
-            $response.Dispose()
         } finally {
+            if ($null -ne $response) { $response.Dispose() }
             $request.Dispose()
         }
     }

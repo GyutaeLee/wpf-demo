@@ -349,16 +349,16 @@ namespace WpfDemo
                 else
                 {
                     response = await _api.GetEquipmentAsync(SearchText, StatusFilter, page, PageSize, cancellation.Token);
-                    if (requestId != _equipmentRequestId) return;
-                    if (_readCache != null)
-                    {
-                        try { await Task.Run(() => _readCache.SaveEquipmentPage(_apiAddress, response)); }
-                        catch (Exception) { }
-                    }
                 }
                 if (requestId != _equipmentRequestId) return;
                 if (response?.Items == null || string.IsNullOrWhiteSpace(response.DatasetId) || response.TotalCount < 0)
                     throw new InvalidOperationException("장비 목록 응답이 올바르지 않습니다.");
+                if (!usingCache && _readCache != null)
+                {
+                    try { await Task.Run(() => _readCache.SaveEquipmentPage(_apiAddress, response)); }
+                    catch (Exception) { }
+                    if (requestId != _equipmentRequestId) return;
+                }
                 var lastPage = Math.Max(1, (int)Math.Ceiling((double)response.TotalCount / PageSize));
                 if (response.Items.Count == 0 && page > lastPage)
                 {
@@ -565,16 +565,16 @@ namespace WpfDemo
                 else
                 {
                     response = await _api.GetHistoryAsync(equipmentId, page, PageSize, cancellation.Token);
-                    if (requestId != _historyRequestId || SelectedItem?.Id != equipmentId) return;
-                    if (_readCache != null)
-                    {
-                        try { await Task.Run(() => _readCache.SaveHistoryPage(_apiAddress, datasetId, equipmentId, response)); }
-                        catch (Exception) { }
-                    }
                 }
                 if (requestId != _historyRequestId || SelectedItem?.Id != equipmentId) return;
                 if (response?.Items == null || response.TotalCount < 0)
                     throw new InvalidOperationException("대여 이력 응답이 올바르지 않습니다.");
+                if (!usingCache && _readCache != null)
+                {
+                    try { await Task.Run(() => _readCache.SaveHistoryPage(_apiAddress, datasetId, equipmentId, response)); }
+                    catch (Exception) { }
+                    if (requestId != _historyRequestId || SelectedItem?.Id != equipmentId) return;
+                }
                 var lastPage = Math.Max(1, (int)Math.Ceiling((double)response.TotalCount / PageSize));
                 if (response.Items.Count == 0 && page > lastPage)
                 {
