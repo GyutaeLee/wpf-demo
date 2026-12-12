@@ -16,7 +16,7 @@
 
 편집기는 ST의 일부를 지원합니다. 각 사례는 새로 초기화한 함수 블록을 한 번 실행해 계산값과 기대값을 비교합니다. [예제 프로젝트](examples/room-controller/project.json) · [ST 소스](examples/room-controller/Cooling.st) · [설계와 문법 범위](docs/structured-text.md) · [검사기 코드](src/Shared/StructuredText/StCompiler.cs) · [테스트](tests/WpfDemo.Tests/StructuredTextTests.cs)
 
-Windows에서 .NET Framework 4.8 빌드, 자동 테스트 72개, 기존 대여와 ST를 포함한 UI 시나리오 7개가 통과했습니다. [검증한 커밋 `7020ce3`](https://github.com/GyutaeLee/wpf-demo/commit/7020ce3fea615909ebbd34a4a89fa0b32e80ac78) · [Windows 전체 검증](https://github.com/GyutaeLee/wpf-demo/actions/runs/48837640836)
+Windows에서 .NET Framework 4.8 빌드, 자동 테스트 80개, 기존 대여와 ST를 포함한 UI 시나리오 7개가 통과했습니다. [검증한 커밋 `48471ba`](https://github.com/GyutaeLee/wpf-demo/commit/48471ba59b03504ef995e6ca7023e67b244fcf85) · [Windows 전체 검증](https://github.com/GyutaeLee/wpf-demo/actions/runs/48904105185)
 
 편집기 UI 검증에서 경계값 결과 변화와 복구, 타입 진단으로 이동, 앱 재실행 후 프로젝트 복원, API 중단 중 사례 실행과 재연결 후 스냅샷 평가를 확인했습니다. 위 GIF와 스크린샷은 초기 구현 커밋 `83a3f3d`의 실행에서 캡처했습니다. [화면 캡처 실행](https://github.com/GyutaeLee/wpf-demo/actions/runs/48831112069)
 
@@ -36,7 +36,7 @@ Windows에서 .NET Framework 4.8 빌드, 자동 테스트 72개, 기존 대여�
 
 ## Windows에서 실행
 
-Windows 전체 검증의 `wpf-demo-windows` 아티팩트에서 `wpf-demo-windows-demo.zip`을 꺼내 압축을 풉니다. PowerShell 창 하나에서 API를 실행하고, 새 창에서 WPF 앱을 실행합니다. [Windows x64 실행 파일과 검증 자료](https://github.com/GyutaeLee/wpf-demo/actions/runs/48837640836/artifacts/16552832021)
+Windows 전체 검증의 `wpf-demo-windows` 아티팩트에서 `wpf-demo-windows-demo.zip`을 꺼내 압축을 풉니다. PowerShell 창 하나에서 API를 실행하고, 새 창에서 WPF 앱을 실행합니다. [Windows x64 실행 파일과 검증 자료](https://github.com/GyutaeLee/wpf-demo/actions/runs/48904105185/artifacts/16586040951)
 
 API:
 
