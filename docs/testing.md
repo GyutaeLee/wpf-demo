@@ -2,7 +2,7 @@
 
 ## Windows에서 앱 실행
 
-1. [최신 Windows x64 Release](https://github.com/GyutaeLee/wpf-demo/releases/latest)에서 `wpf-demo-windows-demo.zip`을 내려받아 압축을 풉니다.
+1. [Windows 검증 패키지](../README.md#windows에서-실행)에서 `wpf-demo-windows-demo.zip`을 꺼내 압축을 풉니다.
 2. 압축을 푼 폴더에서 PowerShell 창 두 개를 엽니다.
 3. 첫 창에서 API를 실행하고, 두 번째 창에서 WPF 앱을 실행합니다.
 
@@ -26,15 +26,18 @@ Mac에서도 캡처와 영상을 내려받아 볼 수 있습니다. [장비 대�
 
 ## Windows에서 자동 시나리오 실행
 
-자동 시연에는 PowerShell 7과 WinAppCLI 0.7.0이 필요합니다. WinAppCLI는 `winget install --id Microsoft.WinAppCLI --version 0.7.0`으로 설치할 수 있습니다. Release ZIP의 최상위 폴더에서 실행합니다.
+자동 시연에는 PowerShell 7과 WinAppCLI 0.7.0이 필요합니다. WinAppCLI는 `winget install --id Microsoft.WinAppCLI --version 0.7.0`으로 설치할 수 있습니다. 수동으로 실행한 API와 앱을 종료하고 실행 패키지의 최상위 폴더에서 확인하려는 명령 하나를 실행합니다.
 
 ```powershell
 pwsh -ExecutionPolicy Bypass -File .\scripts\Start-Demo.ps1 -Scenario Basic
+pwsh -ExecutionPolicy Bypass -File .\scripts\Start-Demo.ps1 -Scenario LostResponse
 pwsh -ExecutionPolicy Bypass -File .\scripts\Start-Demo.ps1 -Scenario StructuredText
 pwsh -ExecutionPolicy Bypass -File .\scripts\Start-Demo.ps1 -Scenario All
 ```
 
 `All`은 `Basic`, `ConcurrentLoan`, `LostResponse`, `ApiDown`, `RestartRecovery`, `LargeList`, `StructuredText`를 차례로 실행합니다. 각 실행은 `runs` 아래 새 폴더에 결과와 캡처를 남기며, 대량 목록 시나리오는 별도 데이터베이스에 장비 10,000개와 이력 20,000건을 준비합니다. 스크립트는 포트 `5187`을 이미 사용 중이면 기존 프로세스를 건드리지 않고 중단합니다.
+
+응답 유실을 재현했다면 `runs/LostResponse-*` 폴더를 엽니다. `screenshots`에서 재시도 전후의 상태 배지를 비교하고, `result.json`의 `evidence.loggedAttempts`에서 서버가 기록한 요청 횟수를 확인합니다. `beforeRetry`와 `afterRetry`의 `borrowEvents`가 모두 1이고 `activeLoanId`가 같으면 기존 대여 한 건이 유지된 것입니다. [Windows 실행 기록 예시](evidence/lost-response.json)
 
 ## 테스트와 검증 범위
 
@@ -54,4 +57,4 @@ dotnet test tests/WpfDemo.Tests/WpfDemo.Tests.csproj -c Release
 
 작은 창 검사는 주요 컨트롤이 창 안에 있는지 검사합니다. 실제 디스플레이 배율별 가독성을 보장하지는 않습니다.
 
-대량 목록 API는 Windows x64 러너에서 준비 요청 2회 뒤 7회 측정합니다. 2026-10-05 실행의 목록·이력 조회 중앙값은 각각 2.27ms와 18.47ms였습니다. 한 러너의 로컬 HTTP 측정이며 UI 응답 시간이나 이전 구현 대비 개선을 뜻하지 않습니다. 측정값과 환경은 Actions 아티팩트의 `performance/large-profile.json`에서 확인할 수 있습니다.
+Windows x64 러너에서 각 API에 준비 요청을 2회 보낸 뒤 7회씩 측정했습니다. 장비 10,000개와 이력 20,000건을 준비하고 첫 50개를 조회했을 때 로컬 HTTP 응답 시간의 중앙값은 장비 목록 1.84ms, 대여 이력 9.96ms였습니다. 측정 범위는 해당 러너의 API 호출입니다. 측정값과 환경은 `performance/large-profile.json`에서 확인할 수 있습니다. [측정에 사용한 Windows 실행](https://github.com/GyutaeLee/wpf-demo/actions/runs/48965330281)
