@@ -20,9 +20,9 @@ API는 `http://127.0.0.1:5187`에서 실행됩니다. API에는 런타임이 포
 
 ## Windows 검증 자료
 
-[검증한 코드](https://github.com/GyutaeLee/wpf-demo/commit/bc1552773b2e2bf604e80e3adadbbd33802719d9) · [Windows 실행 결과](https://github.com/GyutaeLee/wpf-demo/actions/runs/48980805526) · [UI 자동화 스크립트](../scripts/Start-Demo.ps1)
+[검증한 코드](https://github.com/GyutaeLee/wpf-demo/commit/dc0831c504b29319ab91102ef733ce1b7fb8bb1f) · [Windows 실행 결과](https://github.com/GyutaeLee/wpf-demo/actions/runs/48986372945) · [UI 자동화 스크립트](../scripts/Start-Demo.ps1)
 
-README의 두 GIF는 위 실행에서 캡처한 화면을 각각 네 장씩 묶었습니다. 상단의 순서와 설명은 GIF에만 표시됩니다. [대여 복구 화면](scenarios.md#대여-복구-화면)과 [요청 기록](evidence/lost-response.json)은 [대여 복구 검증](https://github.com/GyutaeLee/wpf-demo/actions/runs/48965330281)에서 가져왔습니다.
+README의 두 GIF는 위 실행에서 캡처한 화면을 각각 네 장씩 묶었습니다. 상단의 순서와 설명은 GIF에만 표시됩니다. [대여 복구 화면](scenarios.md#대여-복구-화면)과 [요청 기록](evidence/lost-response.json)도 같은 실행에서 가져왔습니다.
 
 ## GitHub Actions에서 Windows 화면 보기
 
@@ -68,4 +68,4 @@ dotnet test tests/WpfDemo.Tests/WpfDemo.Tests.csproj -c Release
 
 작은 창 검사는 주요 컨트롤이 창 안에 있는지 검사합니다. 실제 디스플레이 배율별 가독성을 보장하지는 않습니다.
 
-Windows x64 러너에서 각 API에 준비 요청을 2회 보낸 뒤 7회씩 측정했습니다. 장비 10,000개와 이력 20,000건을 준비하고 첫 50개를 조회했을 때 로컬 HTTP 응답 시간의 중앙값은 장비 목록 2.00ms, 대여 이력 23.30ms였습니다. 측정 범위는 해당 러너의 API 호출입니다. 측정값과 환경은 `performance/large-profile.json`에서 확인할 수 있습니다. [측정에 사용한 Windows 실행](https://github.com/GyutaeLee/wpf-demo/actions/runs/48980805526)
+Windows x64 러너에서 각 API에 준비 요청을 2회 보낸 뒤 7회씩 측정했습니다. 장비 10,000개와 이력 20,000건을 준비하고 첫 50개를 조회했을 때 로컬 HTTP 응답 시간의 중앙값은 장비 목록 1.70ms, 대여 이력 11.37ms였습니다. 측정 범위는 해당 러너의 API 호출입니다. 측정값과 환경은 `performance/large-profile.json`에서 확인할 수 있습니다. [측정에 사용한 Windows 실행](https://github.com/GyutaeLee/wpf-demo/actions/runs/48986372945)

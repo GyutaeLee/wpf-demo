@@ -18,8 +18,8 @@ C#과 WPF로 만든 Windows 앱입니다. 가상 장비의 온도 알림 조건�
 
 ## Structured Text 편집기
 
-온도 조건을 `>= 30`에서 `> 30`으로 바꾸면 **30°C 사례만 실패**합니다.<br>
-저장한 네 사례를 모두 통과하면 같은 조건으로 모니터를 열 수 있습니다.
+알림 조건을 바꾸면 **저장된 사례를 모두 통과해야** 실시간 모니터를 열 수 있습니다.<br>
+검증에 실패한 행에는 기대값과 실제 계산값이 나란히 표시됩니다.
 
 ![조건 편집 전후의 사례 실행 결과와 복구 과정](docs/videos/structured-text-boundary.gif)
 
@@ -34,10 +34,10 @@ Windows 테스트에서 요청을 2회 보냈지만 **대여 이력은 1건**만
 
 ## Windows 검증
 
-[WPF 빌드 · MSTest 92개 · UI 시나리오 8개 통과](https://github.com/GyutaeLee/wpf-demo/actions/runs/48980805526) · [검증 범위](docs/testing.md)
+[WPF 빌드 · MSTest 92개 · UI 시나리오 8개 통과](https://github.com/GyutaeLee/wpf-demo/actions/runs/48986372945) · [검증 범위](docs/testing.md)
 
 ## Windows에서 실행
 
-[Windows x64 패키지 다운로드](https://github.com/GyutaeLee/wpf-demo/actions/runs/48980805526/artifacts/16619785597) · [실행 방법](docs/testing.md#windows에서-앱-실행)
+[Windows x64 패키지 다운로드](https://github.com/GyutaeLee/wpf-demo/actions/runs/48986372945/artifacts/16622132100) · [실행 방법](docs/testing.md#windows에서-앱-실행)
 
 로컬 API와 가상 신호를 사용합니다. 실제 PLC 제어와 산업용 프로토콜은 지원하지 않습니다.

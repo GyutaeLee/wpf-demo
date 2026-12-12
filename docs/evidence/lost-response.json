@@ -1,30 +1,30 @@
 {
   "scenario": "LostResponse",
   "result": "passed",
-  "verifiedAtUtc": "2026-12-12T10:54:33.9752340Z",
+  "verifiedAtUtc": "2026-12-12T14:39:48.9341070Z",
   "evidence": {
+    "operationId": "a0d1ec26-2d65-4e5f-b3fd-f4903406ab04",
     "loggedAttempts": 2,
-    "beforeRetry": {
-      "equipmentId": 1001,
-      "status": "대여 중",
-      "activeLoanId": "74e865eb-d762-4e0b-a43c-bcefb2da76b7",
-      "borrowEvents": 1,
-      "returnEvents": 0,
-      "historyOperationIds": [
-        "1c490050-4ab5-4016-baa5-a798a2735411"
-      ]
-    },
-    "requestBodySha256": "b36fa6c93361ac1ea21db25bd316836a121646628f4351c16824f9d155ad3474",
     "afterRetry": {
       "equipmentId": 1001,
       "status": "대여 중",
-      "activeLoanId": "74e865eb-d762-4e0b-a43c-bcefb2da76b7",
+      "activeLoanId": "938f436e-63cb-4702-98cb-4b083f777312",
       "borrowEvents": 1,
       "returnEvents": 0,
       "historyOperationIds": [
-        "1c490050-4ab5-4016-baa5-a798a2735411"
+        "a0d1ec26-2d65-4e5f-b3fd-f4903406ab04"
       ]
     },
-    "operationId": "1c490050-4ab5-4016-baa5-a798a2735411"
+    "requestBodySha256": "a376e8bec35c647eeeb0f51ee511458db63a0e3ec982640ad5e34f18a7a537bd",
+    "beforeRetry": {
+      "equipmentId": 1001,
+      "status": "대여 중",
+      "activeLoanId": "938f436e-63cb-4702-98cb-4b083f777312",
+      "borrowEvents": 1,
+      "returnEvents": 0,
+      "historyOperationIds": [
+        "a0d1ec26-2d65-4e5f-b3fd-f4903406ab04"
+      ]
+    }
   }
 }
