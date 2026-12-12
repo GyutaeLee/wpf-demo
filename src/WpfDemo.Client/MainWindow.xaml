@@ -11,6 +11,15 @@
         WindowStartupLocation="CenterScreen">
     <Window.Resources>
         <local:UtcTimestampConverter x:Key="UtcTimestamp" />
+        <Style TargetType="controls:StatusBadge">
+            <Setter Property="AutomationProperties.Name" Value="{Binding Status, RelativeSource={RelativeSource Self}}" />
+            <Setter Property="Status" Value="{Binding Status}" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding DataContext.ShowLastKnownStatus, RelativeSource={RelativeSource AncestorType=Window}}" Value="True">
+                    <Setter Property="Status" Value="{Binding Status, StringFormat='이전 조회 · {0}'}" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
     </Window.Resources>
     <Window.InputBindings>
         <KeyBinding Key="Escape" Command="{Binding CancelCommand}" />
@@ -163,7 +172,8 @@
                                                 <Run Text="{Binding Code}" /><Run Text="  ·  " /><Run Text="{Binding Category}" />
                                             </TextBlock>
                                         </StackPanel>
-                                        <controls:StatusBadge Grid.Column="1" Status="{Binding Status}" Margin="8,0,0,0" VerticalAlignment="Center" />
+                                        <controls:StatusBadge Grid.Column="1" Margin="8,0,0,0" VerticalAlignment="Center"
+                                                              AutomationProperties.AutomationId="{Binding Id, StringFormat=EquipmentStatus{0}}" />
                                     </Grid>
                                 </DataTemplate>
                             </ListBox.ItemTemplate>
@@ -228,14 +238,15 @@
                                     <Grid>
                                         <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
                                         <TextBlock Text="{Binding SelectedItem.Name}" FontSize="22" FontWeight="SemiBold" TextWrapping="Wrap" VerticalAlignment="Center" />
-                                        <controls:StatusBadge Grid.Column="1" Status="{Binding SelectedItem.Status}" Margin="10,0,0,0"
-                                                              AutomationProperties.Name="장비 상태" VerticalAlignment="Center" />
+                                        <controls:StatusBadge Grid.Column="1" DataContext="{Binding SelectedItem}" Margin="10,0,0,0"
+                                                              AutomationProperties.AutomationId="SelectedEquipmentStatus"
+                                                              VerticalAlignment="Center" />
                                     </Grid>
                                     <TextBlock Foreground="{DynamicResource MutedInk}" Margin="0,6,0,0">
                                         <Run Text="{Binding SelectedItem.Code}" /><Run Text="  ·  " /><Run Text="{Binding SelectedItem.Category}" />
                                     </TextBlock>
                                     <StackPanel Visibility="{Binding HasActiveLoan, Converter={StaticResource BooleanToVisibility}}" Margin="0,8,0,0">
-                                        <TextBlock><Run Text="현재 대여자: " /><Run Text="{Binding SelectedItem.ActiveLoan.BorrowerName}" /></TextBlock>
+                                        <TextBlock><Run Text="대여자: " /><Run Text="{Binding SelectedItem.ActiveLoan.BorrowerName}" /></TextBlock>
                                         <TextBlock FontSize="13" Foreground="{DynamicResource MutedInk}" Margin="0,4,0,0" TextWrapping="Wrap">
                                             <Run Text="대여 시각: " /><Run Text="{Binding SelectedItem.ActiveLoan.BorrowedAtUtc, Converter={StaticResource UtcTimestamp}}" />
                                         </TextBlock>

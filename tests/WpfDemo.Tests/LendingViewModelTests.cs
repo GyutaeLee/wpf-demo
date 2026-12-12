@@ -128,6 +128,7 @@ public sealed class LendingViewModelTests
 
             Assert.IsTrue(rig.ViewModel.IsOffline);
             Assert.IsTrue(rig.ViewModel.IsShowingCachedData);
+            Assert.IsTrue(rig.ViewModel.ShowLastKnownStatus);
             Assert.IsTrue(rig.ViewModel.IsShowingCachedHistory);
             Assert.AreEqual("cached-event", rig.ViewModel.History.Single().Id);
             Assert.IsFalse(rig.ViewModel.CanBorrow);
@@ -268,6 +269,7 @@ public sealed class LendingViewModelTests
         var send = rig.ViewModel.BorrowAsync();
         await sendingStarted.Task.WaitAsync(TimeSpan.FromSeconds(3));
         Assert.IsTrue(rig.ViewModel.IsSending);
+        Assert.IsTrue(rig.ViewModel.ShowLastKnownStatus);
         Assert.IsFalse(rig.ViewModel.CanNavigate);
         Assert.IsFalse(rig.ViewModel.CanEdit);
         Assert.IsFalse(rig.ViewModel.BorrowCommand.CanExecute(null));
@@ -399,6 +401,8 @@ public sealed class LendingViewModelTests
         await rig.ViewModel.BorrowAsync();
         var first = rig.Api.SentOperations.Single();
         Assert.IsTrue(rig.ViewModel.HasUnknownResult);
+        Assert.IsTrue(rig.ViewModel.ShowLastKnownStatus);
+        Assert.AreEqual(EquipmentStates.Available, rig.ViewModel.SelectedItem.Status);
         Assert.AreEqual(first.OperationId, rig.Store.Current.OperationId);
         Assert.AreEqual(first.BodyJson, rig.Store.Current.BodyJson);
         Assert.AreEqual("keep this request", rig.ViewModel.DraftNote);
@@ -410,6 +414,7 @@ public sealed class LendingViewModelTests
         Assert.AreEqual(first.BodyJson, rig.Api.SentOperations[1].BodyJson);
         Assert.IsNull(rig.Store.Current);
         Assert.IsFalse(rig.ViewModel.HasUnknownResult);
+        Assert.IsFalse(rig.ViewModel.ShowLastKnownStatus);
         Assert.AreEqual(EquipmentStates.OnLoan, rig.ViewModel.SelectedItem.Status);
     }
 

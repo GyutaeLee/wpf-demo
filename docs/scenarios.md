@@ -10,11 +10,18 @@ WPF 화면은 `ILendingApi`를 통해 로컬 API를 호출합니다. 목록·선
 
 ```text
 입력 검증 → 요청 보관 → API 전송
-                         ├─ 확정 결과 → 요청 정리 → 최신 목록·이력 조회
+                         ├─ 확정 결과 → 요청 정리 → 목록 갱신 → 선택한 장비가 있으면 이력 조회
                          └─ 결과 미확인 → 같은 키·본문 보관 → 재시도 또는 앱 재시작 후 복구
 ```
 
 대여·반납 처리는 SQLite 트랜잭션 하나에서 장비 상태, 대여 기록, 이력, 요청 결과를 함께 저장합니다. 장비 하나에는 활성 대여가 하나만 생기도록 데이터베이스 인덱스도 두었습니다.
+
+## 같은 작업을 재시도할 때 확인하는 두 가지
+
+1. **같은 작업인가?** [API](../src/WpfDemo.Api/Program.cs)는 `Idempotency-Key`와 본문의 작업 ID를 대조합니다. [LendingStore](../src/WpfDemo.Api/LendingStore.cs)는 이미 처리한 ID가 있으면 요청 내용을 바탕으로 만든 지문을 비교합니다. 지문까지 같아야 기존 처리 결과를 돌려줍니다.
+2. **지금도 같은 상태인가?** 처리 결과는 해당 작업이 끝났을 때의 기록입니다. 그 뒤 다른 사용자가 장비를 반납했을 수 있어 [WPF 앱](../src/Shared/LendingViewModel.cs)은 목록을 다시 읽습니다. 선택한 장비가 조회 결과에 남아 있을 때만 이력도 갱신합니다. 앱을 재시작했다면 장비를 선택할 때 이력을 불러옵니다.
+
+작업 ID는 같은 요청의 중복 처리를 막고, 장비 버전은 서로 다른 요청이 오래된 조회값으로 장비를 변경하는 일을 막습니다. [API 테스트](../tests/WpfDemo.Tests/ApiIntegrationTests.cs)에서 `ReplayingSameOperationReturnsReceiptWithoutAnotherLoanOrEvent`와 `TwoConcurrentBorrowsForSameVersionAllowOnlyOne`을 비교할 수 있습니다.
 
 ## 가정한 상황과 확인 방법
 
@@ -33,7 +40,9 @@ WPF 화면은 `ILendingApi`를 통해 로컬 API를 호출합니다. 목록·선
 
 [WinUI Gallery](https://github.com/microsoft/WinUI-Gallery)와 [WPF UI](https://github.com/lepoco/wpfui)의 입력 컨트롤과 화면 구성을 참고했습니다. 글자 크기와 간격, 선택·포커스 표시를 조정하고 대여자와 메모를 나란히 배치해 이력이 보이는 공간을 늘렸습니다. 이력의 대여·반납 구분과 UTC 시각도 읽기 쉽게 표시했습니다.
 
-외부 UI 라이브러리를 추가하거나 코드를 복사하지 않고 XAML 스타일과 ControlTemplate을 직접 작성했습니다. 색상은 WPF 시스템 색상을 사용합니다. Windows 자동 시연에서 기본 화면·작은 창·최대화를 캡처했으며, 배율과 고대비 화면은 아직 직접 확인하지 않았습니다.
+대여 목록과 상세 화면은 같은 [StatusBadge](../src/WpfDemo.Client/Controls/StatusBadge.cs)를 사용합니다. [MainWindow.xaml](../src/WpfDemo.Client/MainWindow.xaml)의 `DataTrigger`는 `ShowLastKnownStatus`가 참일 때 표시 문구 앞에 **이전 조회**를 붙입니다. 장비 객체의 상태값은 그대로 둡니다. [ControlTemplate](../src/WpfDemo.Client/Themes/Generic.xaml)은 `TemplateBinding`으로 상태 문구를 읽고 WPF 시스템 색상을 적용합니다.
+
+Windows 자동 시연에서 기본 화면·작은 창·최대화를 캡처했으며, 배율과 고대비 화면은 아직 직접 확인하지 않았습니다.
 
 ## 범위
 
@@ -65,6 +74,20 @@ API 주소와 데이터셋 ID가 바뀌면 이전 데이터셋의 캐시는 지�
 
 `PendingOperationWorkflow`는 요청 파일의 복구·보관, HTTP 전송, 응답 확인과 파일 정리를 맡습니다. `LendingViewModel`은 입력과 선택, 안내 문구, 명령 활성화와 최신 화면 조회를 맡습니다. 조회 캐시와 진단 파일의 저장은 기존 저장 클래스에서 처리합니다.
 
+### 서버는 대여를 저장했는데 화면에 사용 가능이라고 뜬다면
+
+`LostResponse`는 대여 요청을 SQLite에 반영한 직후 첫 응답을 끊습니다. 이때 서버에는 이미 대여 이력이 있고, 화면에는 대여하기 전에 조회한 값만 있습니다.
+
+1. 목록과 상세의 상태 배지에 **이전 조회 · 사용 가능**을 표시합니다. 요청을 보관 중이거나 목록을 불러오는 동안, 또는 오프라인일 때 `ShowLastKnownStatus`가 켜집니다. 서버가 준 상태 값은 그대로 두고 XAML에서 표시 문구를 바꿉니다.
+2. **같은 요청으로 다시 시도**를 누르면 원래 작업 ID와 본문이 전송됩니다. 서버는 보관한 결과를 반환하고 앱은 목록과 선택한 장비의 이력을 다시 읽습니다. 요청 처리 이후 다른 사용자가 상태를 바꿨을 수도 있기 때문입니다.
+3. Windows 자동화는 목록과 상세가 모두 **대여 중**으로 바뀌는지 확인합니다. 서버의 요청 완료 로그와 재시도 전후의 이력을 대조해 한 작업이 중복으로 반영됐는지도 검사합니다.
+
+[ViewModel 테스트](../tests/WpfDemo.Tests/LendingViewModelTests.cs)의 `UnconfirmedFailureRetriesSameKeyAndExactBody`는 두 번 전송한 요청의 ID와 JSON 본문이 같은지 검사합니다. [Windows 기록](evidence/lost-response.json)에는 보관한 본문의 해시와 처리 횟수, 이력 ID가 남습니다.
+
+[상태 표시 규칙](../src/WpfDemo.Client/MainWindow.xaml) · [요청 보관과 복구](../src/Shared/PendingOperationWorkflow.cs) · [Windows에서 재현하기](testing.md#windows에서-자동-시나리오-실행)
+
+### 요청 상태별 처리
+
 | 상황 | 요청 상태 | 보관 요청 |
 | --- | --- | --- |
 | 보관 요청 없음 | `Ready` | 없음 |
@@ -75,6 +98,6 @@ API 주소와 데이터셋 ID가 바뀌면 이전 데이터셋의 캐시는 지�
 | 확정 성공·거부와 파일 정리 완료 | `ConfirmedSuccess` / `ConfirmedRejection` | 없음, 최신 정보 조회 |
 | 복구 파일을 읽을 수 없음 | `RecoveryError` | 파일 보존, 새 변경 명령 차단 |
 
-파일 정리에 실패했다면 서버 결과를 받았다는 사실과 로컬 요청이 남았다는 사실을 구분해 안내합니다. 앱을 다시 시작하면 저장된 요청으로 결과를 다시 확인합니다. API 응답을 그대로 최신 장비 상태로 쓰지 않고 목록과 이력을 재조회하는 동작은 유지합니다.
+파일 정리에 실패했다면 서버 결과를 받았다는 사실과 로컬 요청이 남았다는 사실을 구분해 안내합니다. 앱을 다시 시작하면 저장된 요청으로 결과를 다시 확인합니다. 처리 결과가 확정되고 정리가 끝나면 최신 목록을 조회합니다.
 
-이번 변경은 macOS의 .NET 10 테스트로 확인하며, Windows WPF 빌드·UI 시연은 변경 코드를 대상으로 별도 확인해야 합니다. 배율·Narrator·고대비의 실제 확인 결과는 [수동 확인 절차](manual-windows-check.md)에 따라 기록합니다.
+Windows 빌드와 UI 자동화 결과는 [검증 기록](../README.md#windows-검증)에서 확인할 수 있습니다. 배율·Narrator·고대비는 [수동 확인 절차](manual-windows-check.md)에 따라 별도로 점검합니다.

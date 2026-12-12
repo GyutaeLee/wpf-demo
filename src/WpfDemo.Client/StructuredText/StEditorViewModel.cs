@@ -48,6 +48,10 @@ namespace WpfDemo.StructuredText
             : (ProjectPath == null ? "예제 프로젝트" : Path.GetFileName(ProjectPath)) + (IsDirty ? " · 저장되지 않은 변경" : "");
         public string SnapshotStatus => _snapshotStatus;
         public string EvaluationStatus => _evaluationStatus;
+        public StBindings VerifiedBindings { get; private set; }
+        public bool CanMonitor => VerifiedBindings != null;
+        public string MonitorHint => CanMonitor ? "현재 코드와 신호 연결로 모니터를 엽니다."
+            : "온도 알림 출력을 연결하고 저장된 사례를 모두 통과해야 합니다.";
         private bool CanRun => _bindings != null && _bindings.Issues.Count == 0;
 
         public string Source
@@ -101,6 +105,7 @@ namespace WpfDemo.StructuredText
 
         private void RefreshAnalysis()
         {
+            SetVerifiedBindings(null);
             Results.Clear();
             _hasSnapshotEvaluation = false;
             Diagnostics.Clear();
@@ -146,8 +151,18 @@ namespace WpfDemo.StructuredText
                 }
             }
 
+            var verified = passed > 0 && passed == _project.Cases.Length &&
+                _project.Mappings.Any(mapping => mapping.SignalId == "room.warning");
+            SetVerifiedBindings(verified ? _bindings : null);
             _evaluationStatus = $"저장된 사례 · {passed}/{_project.Cases.Length} 통과";
             OnChanged(nameof(EvaluationStatus));
+        }
+
+        private void SetVerifiedBindings(StBindings bindings)
+        {
+            VerifiedBindings = bindings;
+            OnChanged(nameof(CanMonitor));
+            OnChanged(nameof(MonitorHint));
         }
 
         private void RunSnapshot()

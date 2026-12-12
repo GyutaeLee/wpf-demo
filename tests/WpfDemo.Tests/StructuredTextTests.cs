@@ -13,7 +13,7 @@ public sealed class StructuredTextTests
     {
         var document = Example();
         var original = Bind(document);
-        CollectionAssert.AreEqual(new[] { false, true, false },
+        CollectionAssert.AreEqual(new[] { false, true, true, false },
             document.Project.Cases.Select(test => original.Evaluate(test.Inputs).Single().Boolean.Value).ToArray());
 
         var changed = Bind(new StProjectDocument(document.Project, document.Source.Replace(">= 30", "> 30")));
@@ -34,7 +34,7 @@ public sealed class StructuredTextTests
         var bindings = Bind(new StProjectDocument(document.Project,
             document.Source.Replace("Enabled AND (RoomTempC >= 30)", expression)));
 
-        CollectionAssert.AreEqual(new[] { false, true, false },
+        CollectionAssert.AreEqual(new[] { false, true, true, false },
             document.Project.Cases.Select(test => bindings.Evaluate(test.Inputs).Single().Boolean.Value).ToArray());
     }
 
@@ -178,7 +178,7 @@ public sealed class StructuredTextTests
         StringAssert.Contains(model.SnapshotStatus, "다시 시도");
         Assert.IsFalse(model.RunSnapshotCommand.CanExecute(null));
         model.RunCasesCommand.Execute(null);
-        Assert.AreEqual("저장된 사례 · 3/3 통과", model.EvaluationStatus);
+        Assert.AreEqual("저장된 사례 · 4/4 통과", model.EvaluationStatus);
 
         await model.FetchSnapshotAsync();
         Assert.IsTrue(model.RunSnapshotCommand.CanExecute(null));
@@ -230,8 +230,8 @@ public sealed class StructuredTextTests
 
         model.RunCasesCommand.Execute(null);
         await model.FetchSnapshotAsync();
-        Assert.AreEqual(3, model.Results.Count);
-        Assert.AreEqual("저장된 사례 · 3/3 통과", model.EvaluationStatus);
+        Assert.AreEqual(4, model.Results.Count);
+        Assert.AreEqual("저장된 사례 · 4/4 통과", model.EvaluationStatus);
     }
 
     private static StProjectDocument Example() => StProjectFile.OpenExample(

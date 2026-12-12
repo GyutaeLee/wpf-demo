@@ -55,6 +55,7 @@ namespace WpfDemo.StructuredText
     public static class SimulatorSignals
     {
         public const string SnapshotPath = "/api/simulator/snapshot";
+        public const string StreamPath = "/api/simulator/stream";
 
         public static IReadOnlyList<SimulatorSignal> All { get; } = Array.AsReadOnly(new[]
         {
@@ -66,14 +67,16 @@ namespace WpfDemo.StructuredText
         public static SimulatorSnapshot Capture(DateTime time)
         {
             var utc = time.ToUniversalTime();
-            var temperature = 29 + utc.Second / 5 % 3;
+            // Hold 31 °C for the last two phases so the effect of Enabled is observable.
+            var phase = utc.Second / 5 % 4;
+            var temperature = 29 + Math.Min(phase, 2);
             return new SimulatorSnapshot
             {
                 CapturedAtUtc = utc.ToString("O", CultureInfo.InvariantCulture),
                 Inputs = new[]
                 {
                     new SignalValue { SignalId = "room.temperature", Integer = (short)temperature },
-                    new SignalValue { SignalId = "room.enabled", Boolean = true }
+                    new SignalValue { SignalId = "room.enabled", Boolean = phase != 3 }
                 }
             };
         }
