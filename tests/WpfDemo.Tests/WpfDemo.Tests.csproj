@@ -12,6 +12,7 @@
     <Compile Include="../../src/Shared/StructuredText/StProject.cs" Link="Shared/StructuredText/StProject.cs" />
     <Compile Include="../../src/WpfDemo.Client/StructuredText/StEditorViewModel.cs" Link="Client/StructuredText/StEditorViewModel.cs" />
     <Compile Include="../../src/WpfDemo.Client/StructuredText/HttpSimulatorApi.cs" Link="Client/StructuredText/HttpSimulatorApi.cs" />
+    <Compile Include="../../src/WpfDemo.Client/Monitoring/SimulatorFeed.cs" Link="Client/Monitoring/SimulatorFeed.cs" />
     <None Include="../../examples/room-controller/*" Link="examples/room-controller/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <Compile Include="../../src/Shared/LendingViewModel.cs" Link="Shared/LendingViewModel.cs" />
     <Compile Include="../../src/Shared/PendingOperation.cs" Link="Shared/PendingOperation.cs" />

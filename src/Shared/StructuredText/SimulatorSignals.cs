@@ -55,6 +55,7 @@ namespace WpfDemo.StructuredText
     public static class SimulatorSignals
     {
         public const string SnapshotPath = "/api/simulator/snapshot";
+        public const string StreamPath = "/api/simulator/stream";
 
         public static IReadOnlyList<SimulatorSignal> All { get; } = Array.AsReadOnly(new[]
         {

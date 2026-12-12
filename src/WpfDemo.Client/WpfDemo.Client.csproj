@@ -77,6 +77,7 @@
     </Compile>
     <Compile Include="StructuredText\StEditorViewModel.cs" />
     <Compile Include="StructuredText\HttpSimulatorApi.cs" />
+    <Compile Include="Monitoring\SimulatorFeed.cs" />
     <Compile Include="..\Shared\StructuredText\StCompiler.cs"><Link>Shared\StructuredText\StCompiler.cs</Link></Compile>
     <Compile Include="..\Shared\StructuredText\StProject.cs"><Link>Shared\StructuredText\StProject.cs</Link></Compile>
     <Compile Include="..\Shared\StructuredText\SimulatorSignals.cs"><Link>Shared\StructuredText\SimulatorSignals.cs</Link></Compile>
