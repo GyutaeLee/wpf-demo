@@ -1,8 +1,10 @@
+using System.Collections.Concurrent;
 using System.Net;
 using System.Net.Http.Json;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Logging;
 using Microsoft.Data.Sqlite;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using WpfDemo;
@@ -459,6 +461,41 @@ public sealed class ApiIntegrationTests
         finally { Directory.Delete(path, recursive: true); }
     }
 
+    [TestMethod]
+    public async Task OperationLogsKeepTheNormalizedIdAndExcludeInvalidHeaderValues()
+    {
+        var logs = new RequestLogCapture();
+        using var host = new TestApiHost(logs: logs);
+        const string invalidKey = "invalid-client-provided-id";
+        using var request = new HttpRequestMessage(HttpMethod.Post, "/api/equipment/1001/borrow")
+        {
+            Content = JsonContent.Create(new { operationId = Guid.NewGuid().ToString("D") })
+        };
+        request.Headers.Add("Idempotency-Key", invalidKey);
+        using var rejected = await host.Client.SendAsync(request);
+        Assert.AreEqual(HttpStatusCode.BadRequest, rejected.StatusCode);
+
+        var operationId = Guid.NewGuid().ToString("D");
+        using var accepted = await host.SendBorrowAsync(await host.GetCatalogAsync(), 1001, operationId);
+        Assert.AreEqual(HttpStatusCode.OK, accepted.StatusCode);
+
+        var operationLogs = logs.Messages.Where(message => message.Contains("ms; operation ", StringComparison.Ordinal)).ToArray();
+        Assert.AreEqual(2, operationLogs.Length);
+        Assert.IsTrue(operationLogs.Any(message => message.EndsWith("operation " + operationId, StringComparison.Ordinal)));
+        Assert.IsFalse(logs.Messages.Any(message => message.Contains(invalidKey, StringComparison.Ordinal)));
+    }
+
+    private sealed class RequestLogCapture : ILoggerProvider, ILogger
+    {
+        public ConcurrentQueue<string> Messages { get; } = new();
+        public ILogger CreateLogger(string categoryName) => this;
+        public IDisposable BeginScope<TState>(TState state) where TState : notnull => null;
+        public bool IsEnabled(LogLevel logLevel) => true;
+        public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception exception,
+            Func<TState, Exception, string> formatter) => Messages.Enqueue(formatter(state, exception));
+        public void Dispose() { }
+    }
+
     private sealed class TestApiHost : IDisposable
     {
         private readonly string _directory;
@@ -469,7 +506,7 @@ public sealed class ApiIntegrationTests
         public HttpClient Client { get; }
         public string DatabasePath => Path.Combine(_directory, "wpf-demo.db");
 
-        public TestApiHost(string directory = null, string profile = null)
+        public TestApiHost(string directory = null, string profile = null, RequestLogCapture logs = null)
         {
             _ownsDirectory = directory == null;
             _directory = directory ?? Path.Combine(Path.GetTempPath(), "wpf-demo-test-" + Guid.NewGuid().ToString("N"));
@@ -478,7 +515,7 @@ public sealed class ApiIntegrationTests
             _previousDataProfile = Environment.GetEnvironmentVariable("WPFDEMO_DATASET_PROFILE");
             Environment.SetEnvironmentVariable("WPFDEMO_SERVER_DATA_DIR", _directory);
             Environment.SetEnvironmentVariable("WPFDEMO_DATASET_PROFILE", profile);
-            _factory = new TestFactory(_directory, profile);
+            _factory = new TestFactory(_directory, profile, logs);
             Client = _factory.CreateClient();
         }
 
@@ -549,9 +586,16 @@ public sealed class ApiIntegrationTests
     {
         private readonly string _directory;
         private readonly string _profile;
-        public TestFactory(string directory, string profile) { _directory = directory; _profile = profile; }
+        private readonly RequestLogCapture _logs;
+        public TestFactory(string directory, string profile, RequestLogCapture logs)
+        {
+            _directory = directory;
+            _profile = profile;
+            _logs = logs;
+        }
         protected override void ConfigureWebHost(IWebHostBuilder builder)
         {
+            if (_logs != null) builder.ConfigureLogging(logging => logging.AddProvider(_logs));
             builder.ConfigureAppConfiguration((_, configuration) =>
             {
                 var values = new Dictionary<string, string> { ["WPFDEMO_SERVER_DATA_DIR"] = _directory };

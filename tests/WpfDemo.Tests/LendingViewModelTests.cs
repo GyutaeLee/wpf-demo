@@ -146,6 +146,59 @@ public sealed class LendingViewModelTests
     }
 
     [TestMethod]
+    public async Task InvalidEquipmentResponseKeepsTheLastValidDatasetInCache()
+    {
+        var directory = Directory.CreateTempSubdirectory("wpf-demo-invalid-equipment-");
+        try
+        {
+            using var cache = new ReadCacheStore(Path.Combine(directory.FullName, "read-cache.db"));
+            using var rig = new TestRig(cache);
+            await rig.ViewModel.InitializeAsync();
+            var originalDataset = rig.ViewModel.DatasetId;
+            var invalid = PageResponse(Guid.NewGuid().ToString("D"), rig.ViewModel.VisibleItems[0]);
+            invalid.TotalCount = -1;
+            rig.Api.EquipmentResponse = (_, _, _, _, _) => Task.FromResult(invalid);
+
+            await rig.ViewModel.RefreshAsync();
+
+            Assert.IsTrue(rig.ViewModel.IsShowingCachedData);
+            Assert.AreEqual(originalDataset, rig.ViewModel.DatasetId);
+            Assert.AreEqual(5, rig.ViewModel.VisibleItems.Count);
+        }
+        finally { directory.Delete(recursive: true); }
+    }
+
+    [TestMethod]
+    public async Task InvalidHistoryResponseDoesNotAddEntriesToTheReadCache()
+    {
+        var directory = Directory.CreateTempSubdirectory("wpf-demo-invalid-history-");
+        const string apiAddress = "http://127.0.0.1:5187";
+        try
+        {
+            using var cache = new ReadCacheStore(Path.Combine(directory.FullName, "read-cache.db"));
+            using var rig = new TestRig(cache);
+            await rig.ViewModel.InitializeAsync();
+            cache.SaveHistoryPage(apiAddress, rig.ViewModel.DatasetId, 1001, new LoanHistoryListResponse
+            {
+                Items = new List<LoanHistoryEntry> { new() { Id = "previous-history" } },
+                TotalCount = 1, Page = 1, PageSize = 50
+            });
+            rig.Api.HistoryPageResponse = new LoanHistoryListResponse
+            {
+                Items = new List<LoanHistoryEntry> { new() { Id = "invalid-history" } },
+                TotalCount = -1, Page = 1, PageSize = 50
+            };
+            rig.ViewModel.SelectedItem = rig.ViewModel.VisibleItems.Single(item => item.Id == 1001);
+
+            await rig.ViewModel.RefreshAsync();
+
+            Assert.AreEqual("previous-history", rig.ViewModel.History.Single().Id);
+            Assert.IsTrue(rig.ViewModel.IsShowingCachedHistory);
+        }
+        finally { directory.Delete(recursive: true); }
+    }
+
+    [TestMethod]
     public async Task DiagnosticsExportStillCreatesLocalBundleWhenApiIsUnavailable()
     {
         var outputDirectory = Path.Combine(Path.GetTempPath(), "wpf-demo-vm-diagnostics-" + Guid.NewGuid().ToString("N"));
@@ -672,6 +725,7 @@ public sealed class LendingViewModelTests
         public Exception FailAfterCommitNext { get; set; }
         public Func<PendingOperation, Task> BeforeSend { get; set; }
         public Func<int, Task<IReadOnlyList<LoanHistoryEntry>>> HistoryResponse { get; set; }
+        public LoanHistoryListResponse HistoryPageResponse { get; set; }
         public Func<string, string, int, int, CancellationToken, Task<EquipmentListResponse>> EquipmentResponse { get; set; }
         public List<(string Query, string Status, int Page, CancellationToken Token)> EquipmentRequests { get; } = new();
         public string DatasetId => _datasetId;
@@ -730,6 +784,7 @@ public sealed class LendingViewModelTests
             CancellationToken cancellationToken)
         {
             cancellationToken.ThrowIfCancellationRequested();
+            if (HistoryPageResponse != null) return HistoryPageResponse;
             var history = HistoryResponse != null
                 ? await HistoryResponse(equipmentId)
                 : _history.Where(x => x.OperationId != null).Select(Clone).ToArray();
