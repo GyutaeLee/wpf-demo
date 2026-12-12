@@ -54,6 +54,8 @@ namespace WpfDemo.StructuredText
 
     public static class SimulatorSignals
     {
+        public const string SnapshotPath = "/api/simulator/snapshot";
+
         public static IReadOnlyList<SimulatorSignal> All { get; } = Array.AsReadOnly(new[]
         {
             new SimulatorSignal("room.temperature", "실내 온도 (°C)", isBoolean: false, isInput: true),

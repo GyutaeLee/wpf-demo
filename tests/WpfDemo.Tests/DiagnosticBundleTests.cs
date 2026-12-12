@@ -42,6 +42,8 @@ public sealed class DiagnosticBundleTests
                     new() { RequestId = Guid.NewGuid().ToString("D"), Method = "GET",
                         Route = "HTTP: GET /api/equipment?q=private-search-text", StatusCode = 200, ElapsedMilliseconds = 8 },
                     new() { RequestId = Guid.NewGuid().ToString("D"), Method = "GET",
+                        Route = "HTTP: GET /api/simulator/snapshot?fixture=private-search-text", StatusCode = 200, ElapsedMilliseconds = 8 },
+                    new() { RequestId = Guid.NewGuid().ToString("D"), Method = "GET",
                         Route = "HTTP: GET /api/private?private-search-text", StatusCode = 200, ElapsedMilliseconds = 9 }
                 }
             };
@@ -55,6 +57,7 @@ public sealed class DiagnosticBundleTests
             var content = string.Join("\n", archive.Entries.Select(ReadEntry));
             StringAssert.Contains(content, "\"dpi\":144");
             StringAssert.Contains(content, "\"route\":\"GET \\/api\\/equipment\"");
+            StringAssert.Contains(content, "\"route\":\"GET \\/api\\/simulator\\/snapshot\"");
             StringAssert.Contains(content, "\"route\":\"other\"");
             StringAssert.Contains(content, "\"operation\":\"other\"");
             Assert.IsFalse(content.Contains("private note text", StringComparison.Ordinal));

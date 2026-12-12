@@ -45,7 +45,7 @@ app.Use(async (context, next) =>
 });
 
 app.MapGet("/api/diagnostics/recent", () => Results.Ok(diagnostics.GetRecent()));
-app.MapGet("/api/simulator/snapshot", () => Results.Ok(SimulatorSignals.Capture(DateTime.UtcNow)));
+app.MapGet(SimulatorSignals.SnapshotPath, () => Results.Ok(SimulatorSignals.Capture(DateTime.UtcNow)));
 app.MapGet("/api/equipment", (HttpRequest request) =>
 {
     if (!TryReadPage(request, out var page, out var pageSize) || !ValidStatus(request.Query["status"].ToString()))

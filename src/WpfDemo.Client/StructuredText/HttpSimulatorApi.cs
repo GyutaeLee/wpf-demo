@@ -12,19 +12,29 @@ namespace WpfDemo.StructuredText
 {
     internal sealed class HttpSimulatorApi
     {
-        private static readonly HttpClient Client = new HttpClient { Timeout = TimeSpan.FromSeconds(5) };
+        private static readonly HttpClient Client = new HttpClient(
+            new HttpClientHandler { AllowAutoRedirect = false, UseProxy = false })
+        {
+            Timeout = TimeSpan.FromSeconds(5),
+            MaxResponseContentBufferSize = 16 * 1024
+        };
         private readonly string _address;
         private readonly HttpClient _client;
 
         public HttpSimulatorApi(string address, HttpClient client = null)
         {
-            _address = address.TrimEnd('/') + "/api/simulator/snapshot";
+            _address = address;
             _client = client ?? Client;
         }
 
         public async Task<SimulatorSnapshot> GetSnapshotAsync(CancellationToken cancellationToken)
         {
-            using (var request = new HttpRequestMessage(HttpMethod.Get, _address))
+            if (!Uri.TryCreate(_address, UriKind.Absolute, out var address) || address.Scheme != Uri.UriSchemeHttp ||
+                !address.IsLoopback || address.UserInfo.Length != 0 || address.AbsolutePath != "/" ||
+                address.Query.Length != 0 || address.Fragment.Length != 0)
+                throw new InvalidDataException("가상 입력은 로컬 HTTP API 주소에서만 가져올 수 있습니다.");
+
+            using (var request = new HttpRequestMessage(HttpMethod.Get, new Uri(address, SimulatorSignals.SnapshotPath)))
             {
                 request.Headers.Add("X-Request-ID", Guid.NewGuid().ToString("D"));
                 using (var response = await _client.SendAsync(request, cancellationToken))

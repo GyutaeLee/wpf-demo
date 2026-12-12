@@ -20,6 +20,7 @@ namespace WpfDemo.StructuredText
         private SimulatorSnapshot _snapshot;
         private string _source = "";
         private bool _isLoadingSnapshot;
+        private bool _hasSnapshotEvaluation;
         private string _snapshotStatus = "가상 입력을 가져올 수 있습니다.";
         private string _evaluationStatus = "프로젝트를 열어 주세요.";
 
@@ -101,6 +102,7 @@ namespace WpfDemo.StructuredText
         private void RefreshAnalysis()
         {
             Results.Clear();
+            _hasSnapshotEvaluation = false;
             Diagnostics.Clear();
             var compilation = StCompiler.Compile(_source);
             _bindings = compilation.Program == null ? null : new StBindings(compilation.Program, _project.Mappings);
@@ -126,6 +128,7 @@ namespace WpfDemo.StructuredText
         {
             if (!CanRun) return;
             Results.Clear();
+            _hasSnapshotEvaluation = false;
             var passed = 0;
             foreach (var test in _project.Cases)
             {
@@ -151,6 +154,7 @@ namespace WpfDemo.StructuredText
         {
             if (!CanRun || _snapshot == null) return;
             Results.Clear();
+            _hasSnapshotEvaluation = true;
             try
             {
                 var outputs = _bindings.Evaluate(_snapshot.Inputs);
@@ -169,9 +173,10 @@ namespace WpfDemo.StructuredText
             if (_isLoadingSnapshot) return;
             _isLoadingSnapshot = true;
             _snapshot = null;
-            if (_evaluationStatus == "가상 장비 스냅샷 · 평가 완료")
+            if (_hasSnapshotEvaluation)
             {
                 Results.Clear();
+                _hasSnapshotEvaluation = false;
                 _evaluationStatus = CanRun ? "검사 통과 · 미평가" : "진단을 확인해 주세요.";
                 OnChanged(nameof(EvaluationStatus));
             }

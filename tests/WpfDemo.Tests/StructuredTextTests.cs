@@ -195,6 +195,45 @@ public sealed class StructuredTextTests
         Assert.IsTrue(model.RunCasesCommand.CanExecute(null));
     }
 
+    [DataTestMethod]
+    [DataRow("invalid-local-address")]
+    [DataRow("http://example.invalid:5187")]
+    [DataRow("https://127.0.0.1:5187")]
+    [DataRow("http://user@localhost:5187")]
+    [DataRow("http://localhost:5187/demo")]
+    [DataRow("http://localhost:5187?profile=demo")]
+    [DataRow("http://localhost:5187#demo")]
+    public async Task SnapshotRequiresALoopbackHttpBaseAddress(string address)
+    {
+        using var handler = new SnapshotHandler(null);
+        using var client = new HttpClient(handler);
+        var api = new HttpSimulatorApi(address, client);
+
+        await Assert.ThrowsExactlyAsync<InvalidDataException>(() => api.GetSnapshotAsync(CancellationToken.None));
+        Assert.AreEqual(0, handler.RequestCount);
+    }
+
+    [TestMethod]
+    public async Task RefreshingTheSnapshotClearsItsResultAndKeepsStoredCaseResults()
+    {
+        using var handler = new SnapshotHandler(null);
+        using var client = new HttpClient(handler);
+        var model = new StEditorViewModel(new HttpSimulatorApi("http://127.0.0.1:5187", client));
+        model.Load(Example(), null);
+        await model.FetchSnapshotAsync();
+        model.RunSnapshotCommand.Execute(null);
+        Assert.AreEqual(1, model.Results.Count);
+
+        await model.FetchSnapshotAsync();
+        Assert.AreEqual(0, model.Results.Count);
+        Assert.AreEqual("검사 통과 · 미평가", model.EvaluationStatus);
+
+        model.RunCasesCommand.Execute(null);
+        await model.FetchSnapshotAsync();
+        Assert.AreEqual(3, model.Results.Count);
+        Assert.AreEqual("저장된 사례 · 3/3 통과", model.EvaluationStatus);
+    }
+
     private static StProjectDocument Example() => StProjectFile.OpenExample(
         Path.Combine(AppContext.BaseDirectory, "examples", "room-controller"));
 
@@ -215,6 +254,7 @@ public sealed class StructuredTextTests
         private int _requests;
 
         public SnapshotHandler(string failure) => _failure = failure;
+        public int RequestCount => _requests;
 
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
