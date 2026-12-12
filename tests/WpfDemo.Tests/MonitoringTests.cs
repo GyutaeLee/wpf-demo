@@ -38,6 +38,14 @@ public sealed class MonitoringTests
         editor.Source = editor.Source.Replace("> 30", "= 30");
         Assert.IsFalse(editor.CanMonitor);
         editor.RunCasesCommand.Execute(null);
+        Assert.IsFalse(editor.CanMonitor);
+        Assert.AreEqual("저장된 사례 · 3/4 통과", editor.EvaluationStatus);
+
+        // Change the rule and its specification together, then verify which rule is running.
+        var document = StProjectFile.OpenExample(Path.Combine(AppContext.BaseDirectory, "examples", "room-controller"));
+        document.Project.Cases.Single(test => test.Name == "경계 초과").Expected.Single().Boolean = false;
+        editor.Load(new StProjectDocument(document.Project, editor.Source), null);
+        editor.RunCasesCommand.Execute(null);
         Assert.IsTrue(editor.CanMonitor);
         var changed = new MonitorViewModel(editor.ProjectName, editor.VerifiedBindings);
         standard.Apply(Sample(10), true);
