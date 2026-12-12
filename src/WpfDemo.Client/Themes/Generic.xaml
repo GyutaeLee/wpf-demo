@@ -9,6 +9,7 @@
                             BorderBrush="{DynamicResource {x:Static SystemColors.ActiveBorderBrushKey}}" BorderThickness="1"
                             Padding="10,4" HorizontalAlignment="Left">
                         <TextBlock x:Name="BadgeText" Text="{TemplateBinding Status}"
+                                   AutomationProperties.AutomationId="{TemplateBinding AutomationProperties.AutomationId}"
                                    FontSize="13" FontWeight="SemiBold"
                                    Foreground="{DynamicResource {x:Static SystemColors.WindowTextBrushKey}}" />
                     </Border>

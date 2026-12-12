@@ -274,6 +274,13 @@ function Wait-OperationNotice {
     Invoke-WinApp -Arguments @('ui', 'wait-for', 'OperationNotice', '-a', [string]$Client.Id, '--value', $Text, '-t', '30000')
 }
 
+function Wait-EquipmentStatus {
+    param([System.Diagnostics.Process]$Client, [string]$Text)
+    foreach ($selector in @("EquipmentStatus$equipmentId", 'SelectedEquipmentStatus')) {
+        Invoke-WinApp -Arguments @('ui', 'wait-for', $selector, '-a', [string]$Client.Id, '--value', $Text, '-t', '10000')
+    }
+}
+
 function Save-Screenshot {
     param([System.Diagnostics.Process]$Client, [string]$Path)
     New-Item -ItemType Directory -Force (Split-Path $Path -Parent) | Out-Null
@@ -512,12 +519,14 @@ function Invoke-LostResponse {
         $operation = Get-Content $pendingPath -Raw | ConvertFrom-Json
         $bodyHash = Get-OperationBodyHash $operation.bodyJson
         $beforeRetry = Assert-OperationCounts 1 0 '대여 중'
+        Wait-EquipmentStatus $client '이전 조회 · 사용 가능'
         Save-Screenshot $client (Join-Path $run 'screenshots\01-unknown-result.png')
         Start-Sleep -Seconds 4
         Invoke-Ui -Verb 'click' -Selector 'RetryButton' -ProcessId $client.Id
         Wait-OperationNotice $client '대여가 완료되었습니다.'
         if (Test-Path $pendingPath) { throw 'The resolved client operation was not removed.' }
         $afterRetry = Assert-OperationCounts 1 0 '대여 중'
+        Wait-EquipmentStatus $client '대여 중'
         if ($beforeRetry.historyOperationIds.Count -ne 1 -or $beforeRetry.historyOperationIds[0] -ne $operation.operationId) {
             throw 'The pending operation key does not match the single committed history event.'
         }
