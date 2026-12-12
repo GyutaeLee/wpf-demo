@@ -2,6 +2,14 @@ name: Windows build and UI check
 
 on:
   workflow_dispatch:
+    inputs:
+      scenario:
+        description: UI scenarios to run
+        type: choice
+        default: All
+        options:
+          - All
+          - StructuredText
 
 jobs:
   windows:
@@ -37,6 +45,7 @@ jobs:
         run: dotnet publish src/WpfDemo.Api/WpfDemo.Api.csproj -c Release -r win-x64 --self-contained true -o artifacts/api
 
       - name: Measure paged reads on a deterministic large dataset
+        if: inputs.scenario == 'All'
         shell: pwsh
         run: |
           $performance = Join-Path $PWD 'artifacts/performance'
@@ -86,7 +95,9 @@ jobs:
 
       - name: Run API and WPF scenarios
         shell: pwsh
-        run: ./scripts/Start-Demo.ps1 -Scenario All
+        env:
+          WPFDEMO_WINDOWS_SCENARIO: ${{ inputs.scenario }}
+        run: ./scripts/Start-Demo.ps1 -Scenario $env:WPFDEMO_WINDOWS_SCENARIO
 
       - name: Upload screenshots, recordings, test results, and runnable files
         if: always()

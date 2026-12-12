@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "name": "실내 온도 알림",
+  "sourceFile": "Cooling.st",
+  "mappings": [
+    { "signalId": "room.temperature", "symbol": "RoomTempC" },
+    { "signalId": "room.enabled", "symbol": "Enabled" },
+    { "signalId": "room.warning", "symbol": "Warning" }
+  ],
+  "cases": [
+    {
+      "name": "경계 미만",
+      "inputs": [
+        { "signalId": "room.temperature", "integer": 29 },
+        { "signalId": "room.enabled", "boolean": true }
+      ],
+      "expected": [{ "signalId": "room.warning", "boolean": false }]
+    },
+    {
+      "name": "경계 도달",
+      "inputs": [
+        { "signalId": "room.temperature", "integer": 30 },
+        { "signalId": "room.enabled", "boolean": true }
+      ],
+      "expected": [{ "signalId": "room.warning", "boolean": true }]
+    },
+    {
+      "name": "확인 비활성",
+      "inputs": [
+        { "signalId": "room.temperature", "integer": 31 },
+        { "signalId": "room.enabled", "boolean": false }
+      ],
+      "expected": [{ "signalId": "room.warning", "boolean": false }]
+    }
+  ]
+}
