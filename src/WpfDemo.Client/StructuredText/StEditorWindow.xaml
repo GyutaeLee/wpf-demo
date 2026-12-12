@@ -51,7 +51,7 @@
                     <TextBlock DockPanel.Dock="Top" Text="{Binding SourceFile}" FontWeight="SemiBold" Margin="0,0,0,8" />
                     <TextBox x:Name="SourceEditor" Text="{Binding Source, UpdateSourceTrigger=PropertyChanged}"
                              IsEnabled="{Binding HasProject}" FontFamily="Consolas, Malgun Gothic" FontSize="15"
-                             AcceptsReturn="True" TextWrapping="NoWrap" VerticalScrollBarVisibility="Auto"
+                             AcceptsReturn="True" VerticalContentAlignment="Top" TextWrapping="NoWrap" VerticalScrollBarVisibility="Auto"
                              HorizontalScrollBarVisibility="Auto" AutomationProperties.Name="Structured Text 소스"
                              AutomationProperties.AutomationId="StSource" />
                 </DockPanel>
@@ -78,7 +78,7 @@
                         <DataGrid.Columns>
                             <DataGridTextColumn ElementStyle="{StaticResource CellText}" Header="신호 ID" Binding="{Binding SignalId, UpdateSourceTrigger=PropertyChanged}" Width="1.5*" />
                             <DataGridTextColumn ElementStyle="{StaticResource CellText}" Header="방향" Binding="{Binding Direction}" IsReadOnly="True" Width="48" />
-                            <DataGridTextColumn ElementStyle="{StaticResource CellText}" Header="타입" Binding="{Binding Type}" IsReadOnly="True" Width="48" />
+                            <DataGridTextColumn ElementStyle="{StaticResource CellText}" Header="타입" Binding="{Binding Type}" IsReadOnly="True" Width="64" />
                             <DataGridTextColumn ElementStyle="{StaticResource CellText}" Header="ST 변수" Binding="{Binding Symbol, UpdateSourceTrigger=PropertyChanged}" Width="*" />
                         </DataGrid.Columns>
                     </DataGrid>

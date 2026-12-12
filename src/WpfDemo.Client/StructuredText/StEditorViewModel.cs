@@ -51,7 +51,7 @@ namespace WpfDemo.StructuredText
         public StBindings VerifiedBindings { get; private set; }
         public bool CanMonitor => VerifiedBindings != null;
         public string MonitorHint => CanMonitor ? "모니터 실행 가능"
-            : "모니터 실행 조건: 온도 알림 연결 및 전 사례 통과";
+            : "온도 알림을 연결하고 모든 사례를 통과해야 합니다.";
         private bool CanRun => _bindings != null && _bindings.Issues.Count == 0;
 
         public string Source
