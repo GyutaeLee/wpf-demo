@@ -120,6 +120,30 @@ public sealed class ApiIntegrationTests
     }
 
     [TestMethod]
+    public async Task OperationLogsKeepTheNormalizedIdAndExcludeInvalidHeaderValues()
+    {
+        var logs = new RequestLogCapture();
+        using var host = new TestApiHost(logs: logs);
+        const string invalidKey = "invalid-client-provided-id";
+        using var request = new HttpRequestMessage(HttpMethod.Post, "/api/equipment/1001/borrow")
+        {
+            Content = JsonContent.Create(new { operationId = Guid.NewGuid().ToString("D") })
+        };
+        request.Headers.Add("Idempotency-Key", invalidKey);
+        using var rejected = await host.Client.SendAsync(request);
+        Assert.AreEqual(HttpStatusCode.BadRequest, rejected.StatusCode);
+
+        var operationId = Guid.NewGuid().ToString("D");
+        using var accepted = await host.SendBorrowAsync(await host.GetCatalogAsync(), 1001, operationId);
+        Assert.AreEqual(HttpStatusCode.OK, accepted.StatusCode);
+
+        var operationLogs = logs.Messages.Where(message => message.Contains("ms; operation ", StringComparison.Ordinal)).ToArray();
+        Assert.AreEqual(2, operationLogs.Length);
+        Assert.IsTrue(operationLogs.Any(message => message.EndsWith("operation " + operationId, StringComparison.Ordinal)));
+        Assert.IsFalse(logs.Messages.Any(message => message.Contains(invalidKey, StringComparison.Ordinal)));
+    }
+
+    [TestMethod]
     public async Task DiagnosticsExposeOnlyTheLastHundredRequestMetadataEvents()
     {
         using var host = new TestApiHost();
@@ -461,41 +485,6 @@ public sealed class ApiIntegrationTests
         finally { Directory.Delete(path, recursive: true); }
     }
 
-    [TestMethod]
-    public async Task OperationLogsKeepTheNormalizedIdAndExcludeInvalidHeaderValues()
-    {
-        var logs = new RequestLogCapture();
-        using var host = new TestApiHost(logs: logs);
-        const string invalidKey = "invalid-client-provided-id";
-        using var request = new HttpRequestMessage(HttpMethod.Post, "/api/equipment/1001/borrow")
-        {
-            Content = JsonContent.Create(new { operationId = Guid.NewGuid().ToString("D") })
-        };
-        request.Headers.Add("Idempotency-Key", invalidKey);
-        using var rejected = await host.Client.SendAsync(request);
-        Assert.AreEqual(HttpStatusCode.BadRequest, rejected.StatusCode);
-
-        var operationId = Guid.NewGuid().ToString("D");
-        using var accepted = await host.SendBorrowAsync(await host.GetCatalogAsync(), 1001, operationId);
-        Assert.AreEqual(HttpStatusCode.OK, accepted.StatusCode);
-
-        var operationLogs = logs.Messages.Where(message => message.Contains("ms; operation ", StringComparison.Ordinal)).ToArray();
-        Assert.AreEqual(2, operationLogs.Length);
-        Assert.IsTrue(operationLogs.Any(message => message.EndsWith("operation " + operationId, StringComparison.Ordinal)));
-        Assert.IsFalse(logs.Messages.Any(message => message.Contains(invalidKey, StringComparison.Ordinal)));
-    }
-
-    private sealed class RequestLogCapture : ILoggerProvider, ILogger
-    {
-        public ConcurrentQueue<string> Messages { get; } = new();
-        public ILogger CreateLogger(string categoryName) => this;
-        public IDisposable BeginScope<TState>(TState state) where TState : notnull => null;
-        public bool IsEnabled(LogLevel logLevel) => true;
-        public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception exception,
-            Func<TState, Exception, string> formatter) => Messages.Enqueue(formatter(state, exception));
-        public void Dispose() { }
-    }
-
     private sealed class TestApiHost : IDisposable
     {
         private readonly string _directory;
@@ -603,5 +592,16 @@ public sealed class ApiIntegrationTests
                 configuration.AddInMemoryCollection(values);
             });
         }
+    }
+
+    private sealed class RequestLogCapture : ILoggerProvider, ILogger
+    {
+        public ConcurrentQueue<string> Messages { get; } = new();
+        public ILogger CreateLogger(string categoryName) => this;
+        public IDisposable BeginScope<TState>(TState state) where TState : notnull => null;
+        public bool IsEnabled(LogLevel logLevel) => true;
+        public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception exception,
+            Func<TState, Exception, string> formatter) => Messages.Enqueue(formatter(state, exception));
+        public void Dispose() { }
     }
 }
