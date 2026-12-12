@@ -1,5 +1,5 @@
 param(
-    [ValidateSet('Basic', 'ConcurrentLoan', 'LostResponse', 'ApiDown', 'RestartRecovery', 'LargeList', 'StructuredText', 'All')]
+    [ValidateSet('Basic', 'ConcurrentLoan', 'LostResponse', 'ApiDown', 'RestartRecovery', 'LargeList', 'StructuredText', 'Monitor', 'All')]
     [string]$Scenario = 'Basic',
     [string]$OutputRoot = ''
 )
@@ -728,6 +728,59 @@ function Save-StScreenshot {
     if (-not (Test-Path $Path) -or (Get-Item $Path).Length -lt 1000) { throw "Screenshot was not captured: $Path" }
 }
 
+function Invoke-Monitor {
+    $run = New-ScenarioRun 'Monitor'
+    $screens = Join-Path $run 'screenshots'
+    $serverData = Join-Path $run 'server'
+    $api = $null; $client = $null; $monitor = $null
+    try {
+        $api = Start-Api $serverData $false (Join-Path $run 'logs')
+        $client = Start-Client (Join-Path $run 'client-A') 'A'
+        Invoke-Ui -Verb 'invoke' -Selector 'OpenStEditor' -ProcessId $client.Id
+        $editor = Wait-ForNamedWindow '제어 프로젝트 · Structured Text' $client.Id
+        Wait-StValue $editor 'StMonitor' 'False' 'IsEnabled'
+        Invoke-WinApp -Arguments @('ui', 'invoke', 'StRunCases', '-w', $editor)
+        Wait-StValue $editor 'StMonitor' 'True' 'IsEnabled'
+        Invoke-WinApp -Arguments @('ui', 'invoke', 'StMonitor', '-w', $editor)
+        $monitor = Wait-ForNamedWindow '가상 장비 모니터' $client.Id
+        Wait-StValue $monitor 'MonitorConnection' '실시간 수신'
+        Wait-StValue $monitor 'MonitorAlarm' '정상'
+        Wait-StValue $monitor 'MonitorAlarm' '알림 발생'
+        Wait-StValue $monitor 'MonitorAlarm' '정상'
+        Save-StScreenshot $monitor (Join-Path $screens '01-cleared.png')
+        Wait-StValue $monitor 'MonitorAlarm' '알림 발생'
+        Save-StScreenshot $monitor (Join-Path $screens '02-alarm.png')
+
+        Stop-OwnedProcess $api; $api = $null
+        Wait-StValue $monitor 'MonitorConnection' '재연결 중'
+        Wait-StValue $monitor 'MonitorAlarm' '판정 보류'
+        Save-StScreenshot $monitor (Join-Path $screens '03-offline.png')
+        $api = Start-Api $serverData $false (Join-Path $run 'logs-restarted')
+        Wait-StValue $monitor 'MonitorConnection' '실시간 수신'
+        Wait-StValue $monitor 'MonitorAlarm' '정상'
+        Save-StScreenshot $monitor (Join-Path $screens '04-restored.png')
+        Invoke-WinApp -Arguments @('ui', 'invoke', 'CloseMonitor', '-w', $monitor)
+        Wait-StValue $editor 'StRunCases' 'True' 'IsEnabled'
+        $monitor = $null
+        $source = Get-Content (Join-Path $outputRoot 'client/examples/room-controller/Cooling.st') -Raw
+        Invoke-WinApp -Arguments @('ui', 'set-value', 'StSource', $source.Replace('>= 30', '> 30'), '-w', $editor)
+        Wait-StValue $editor 'StMonitor' 'False' 'IsEnabled'
+        Invoke-WinApp -Arguments @('ui', 'invoke', 'StRunCases', '-w', $editor)
+        Wait-StValue $editor 'StEvaluationStatus' '저장된 사례 · 2/3 통과'
+        Wait-StValue $editor 'StMonitor' 'False' 'IsEnabled'
+        Write-ScenarioResult $run 'Monitor' @{
+            alarmRaisedAndCleared = $true; offlineEvaluationSuspended = $true
+            reconnected = $true; failedCasesBlocked = $true
+        }
+    } catch {
+        if ($monitor) { Save-StScreenshot $monitor (Join-Path $screens 'failure.png') }
+        throw
+    } finally {
+        Stop-OwnedProcess $client
+        Stop-OwnedProcess $api
+    }
+}
+
 function Invoke-StructuredText {
     $run = New-ScenarioRun 'StructuredText'
     $screens = Join-Path $run 'screenshots'
@@ -835,7 +888,7 @@ foreach ($name in @('WPFDEMO_API_URL', 'WPFDEMO_SERVER_DATA_DIR', 'WPFDEMO_DEMO_
 }
 
 try {
-    $selectedScenarios = if ($Scenario -eq 'All') { @('Basic', 'ConcurrentLoan', 'LostResponse', 'ApiDown', 'RestartRecovery', 'LargeList', 'StructuredText') } else { @($Scenario) }
+    $selectedScenarios = if ($Scenario -eq 'All') { @('Basic', 'ConcurrentLoan', 'LostResponse', 'ApiDown', 'RestartRecovery', 'LargeList', 'StructuredText', 'Monitor') } else { @($Scenario) }
     foreach ($selected in $selectedScenarios) {
         switch ($selected) {
             'Basic' { Invoke-Basic }
@@ -845,6 +898,7 @@ try {
             'RestartRecovery' { Invoke-RestartRecovery }
             'LargeList' { Invoke-LargeList }
             'StructuredText' { Invoke-StructuredText }
+            'Monitor' { Invoke-Monitor }
         }
     }
 } finally {
