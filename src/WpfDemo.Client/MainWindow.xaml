@@ -24,10 +24,10 @@
     <Window.InputBindings>
         <KeyBinding Key="Escape" Command="{Binding CancelCommand}" />
     </Window.InputBindings>
-    <Grid Margin="20,16">
+    <Grid Margin="12,10">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
-            <RowDefinition Height="16" />
+            <RowDefinition Height="10" />
             <RowDefinition Height="*" />
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
@@ -37,10 +37,7 @@
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
-            <StackPanel>
-                <TextBlock Text="장비 대여·반납" FontSize="26" FontWeight="SemiBold" Margin="0,0,0,4" />
-                <TextBlock Text="장비를 선택해 대여하거나 반납하고, 기록을 확인합니다." Foreground="{DynamicResource MutedInk}" />
-            </StackPanel>
+            <TextBlock Text="장비 대여·반납" FontSize="19" FontWeight="SemiBold" VerticalAlignment="Center" />
             <StackPanel Grid.Column="1" VerticalAlignment="Top" HorizontalAlignment="Right" Margin="12,0,0,0">
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
                     <Button Content="제어 프로젝트" Click="OpenProjectEditor" Margin="0,0,6,0"
@@ -48,9 +45,6 @@
                     <Button Content="진단 내보내기" Command="{Binding ExportDiagnosticsCommand}"
                             IsEnabled="{Binding CanExportDiagnostics}"
                             AutomationProperties.AutomationId="ExportDiagnosticsButton" />
-                    <Border Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Stroke}" BorderThickness="1" CornerRadius="5" Padding="12,8" Margin="8,0,0,0">
-                        <TextBlock Text="가상 데이터" FontSize="13" Foreground="{DynamicResource MutedInk}" />
-                    </Border>
                 </StackPanel>
                 <controls:LiveRegionTextBlock Text="{Binding DiagnosticsMessage}" Foreground="{DynamicResource MutedInk}" FontSize="12"
                            TextWrapping="Wrap" TextAlignment="Right" MaxWidth="260" Margin="0,6,0,0"
@@ -68,12 +62,12 @@
         <Grid Grid.Row="2">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="5*" MinWidth="320" />
-                <ColumnDefinition Width="16" />
+                <ColumnDefinition Width="10" />
                 <ColumnDefinition Width="6*" MinWidth="400" />
             </Grid.ColumnDefinitions>
 
             <Border Grid.Column="0" Background="{DynamicResource Surface}"
-                    BorderBrush="{DynamicResource Stroke}" BorderThickness="1" CornerRadius="8" Padding="16">
+                    BorderBrush="{DynamicResource Stroke}" BorderThickness="1" Padding="12">
                 <Grid>
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto" />
@@ -84,7 +78,7 @@
                     <Grid>
                         <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                            <TextBlock Text="장비 목록" FontSize="18" FontWeight="SemiBold" />
+                            <TextBlock Text="장비 목록" FontSize="16" FontWeight="SemiBold" />
                             <TextBlock Text="{Binding EquipmentTotalCount, StringFormat={}{0:N0}개}" FontSize="13"
                                        Foreground="{DynamicResource MutedInk}" Margin="10,0,0,0" VerticalAlignment="Center"
                                        AutomationProperties.AutomationId="EquipmentCount" />
@@ -99,7 +93,7 @@
                             <ColumnDefinition Width="132" />
                         </Grid.ColumnDefinitions>
                         <StackPanel>
-                            <TextBlock Text="검색" Foreground="{DynamicResource Ink}" Margin="0,0,0,6" />
+                            <TextBlock Text="검색 (이름, 코드, 분류)" Foreground="{DynamicResource Ink}" Margin="0,0,0,6" />
                             <TextBox Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
                                      IsEnabled="{Binding CanChangeQuery}"
                                      AutomationProperties.Name="장비 코드, 이름 또는 분류 검색"
@@ -113,13 +107,13 @@
                                       AutomationProperties.AutomationId="StatusFilter" />
                         </StackPanel>
                     </Grid>
-                    <Border Grid.Row="2" Background="{DynamicResource {x:Static SystemColors.InfoBrushKey}}" CornerRadius="4" Padding="8,5" Margin="0,8,0,0"
+                    <Border Grid.Row="2" Background="{DynamicResource {x:Static SystemColors.InfoBrushKey}}" Padding="8,5" Margin="0,8,0,0"
                             Visibility="{Binding HasStaleResults, Converter={StaticResource BooleanToVisibility}}">
                         <TextBlock Text="이전 조회 결과입니다. 연결을 복구한 뒤 새로고침해 주세요." FontSize="13" TextWrapping="Wrap"
                                    Foreground="{DynamicResource {x:Static SystemColors.InfoTextBrushKey}}"
                                    AutomationProperties.AutomationId="StaleResultsNotice" />
                     </Border>
-                    <Border Grid.Row="2" Background="{DynamicResource {x:Static SystemColors.InfoBrushKey}}" CornerRadius="4" Padding="8,5" Margin="0,8,0,0"
+                    <Border Grid.Row="2" Background="{DynamicResource {x:Static SystemColors.InfoBrushKey}}" Padding="8,5" Margin="0,8,0,0"
                             Visibility="{Binding IsShowingCachedData, Converter={StaticResource BooleanToVisibility}}">
                         <TextBlock Text="{Binding CacheNotice}" FontSize="13" TextWrapping="Wrap"
                                    Foreground="{DynamicResource {x:Static SystemColors.InfoTextBrushKey}}"
@@ -136,8 +130,8 @@
                                  AutomationProperties.AutomationId="EquipmentList">
                             <ListBox.ItemContainerStyle>
                                 <Style TargetType="ListBoxItem">
-                                    <Setter Property="Padding" Value="12,10" />
-                                    <Setter Property="Margin" Value="0,0,0,8" />
+                                    <Setter Property="Padding" Value="9,7" />
+                                    <Setter Property="Margin" Value="0" />
                                     <Setter Property="HorizontalContentAlignment" Value="Stretch" />
                                     <Setter Property="Foreground" Value="{DynamicResource Ink}" />
                                     <Setter Property="FocusVisualStyle" Value="{StaticResource KeyboardFocus}" />
@@ -146,7 +140,7 @@
                                         <Setter.Value>
                                             <ControlTemplate TargetType="ListBoxItem">
                                                 <Border x:Name="ItemBorder" Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Stroke}"
-                                                        BorderThickness="1" CornerRadius="5" Padding="{TemplateBinding Padding}">
+                                                        BorderThickness="0,0,0,1" Padding="{TemplateBinding Padding}">
                                                     <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" />
                                                 </Border>
                                                 <ControlTemplate.Triggers>
@@ -168,7 +162,7 @@
                                         <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
                                         <StackPanel>
                                             <TextBlock Text="{Binding Name}" FontSize="16" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
-                                            <TextBlock FontSize="13" Margin="0,5,0,0">
+                                            <TextBlock FontSize="13" Margin="0,2,0,0">
                                                 <Run Text="{Binding Code}" /><Run Text="  ·  " /><Run Text="{Binding Category}" />
                                             </TextBlock>
                                         </StackPanel>
@@ -218,7 +212,7 @@
             </Border>
 
             <Border Grid.Column="2" Background="{DynamicResource Surface}"
-                    BorderBrush="{DynamicResource Stroke}" BorderThickness="1" CornerRadius="8" Padding="18">
+                    BorderBrush="{DynamicResource Stroke}" BorderThickness="1" Padding="14">
                 <Grid>
                     <Grid.RowDefinitions><RowDefinition Height="*" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
                     <TextBlock Text="왼쪽 목록에서 장비를 선택해 주세요." FontSize="15" Foreground="{StaticResource MutedInk}"
@@ -237,7 +231,7 @@
                                 <StackPanel>
                                     <Grid>
                                         <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
-                                        <TextBlock Text="{Binding SelectedItem.Name}" FontSize="22" FontWeight="SemiBold" TextWrapping="Wrap" VerticalAlignment="Center" />
+                                        <TextBlock Text="{Binding SelectedItem.Name}" FontSize="19" FontWeight="SemiBold" TextWrapping="Wrap" VerticalAlignment="Center" />
                                         <controls:StatusBadge Grid.Column="1" DataContext="{Binding SelectedItem}" Margin="10,0,0,0"
                                                               AutomationProperties.AutomationId="SelectedEquipmentStatus"
                                                               VerticalAlignment="Center" />
@@ -256,19 +250,17 @@
                             <Grid Margin="0,16,0,0">
                                 <Grid.ColumnDefinitions><ColumnDefinition Width="2*" /><ColumnDefinition Width="14" /><ColumnDefinition Width="3*" /></Grid.ColumnDefinitions>
                                 <StackPanel>
-                                    <TextBlock Text="대여자 선택" Margin="0,0,0,6" />
+                                    <TextBlock Text="대여자" Margin="0,0,0,6" />
                                     <ComboBox ItemsSource="{Binding Borrowers}" SelectedItem="{Binding SelectedBorrower, Mode=TwoWay}"
                                               DisplayMemberPath="DisplayName" IsEnabled="{Binding CanChooseBorrower}"
                                               AutomationProperties.Name="대여자 선택"
                                               AutomationProperties.AutomationId="BorrowerSelector" />
-                                    <TextBlock Text="대여할 때 선택" FontSize="12" Foreground="{DynamicResource MutedInk}" Margin="0,5,0,0" />
                                 </StackPanel>
                                 <StackPanel Grid.Column="2">
-                                    <TextBlock Text="메모" Margin="0,0,0,6" />
+                                    <TextBlock Text="메모 (선택, 최대 200자)" Margin="0,0,0,6" />
                                     <TextBox Text="{Binding DraftNote, UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding CanEdit}"
                                              AutomationProperties.Name="대여 및 반납 메모"
                                              AutomationProperties.AutomationId="OperationNote" />
-                                    <TextBlock Text="선택 입력 · 200자 이내" FontSize="12" Foreground="{DynamicResource MutedInk}" Margin="0,5,0,0" />
                                 </StackPanel>
                             </Grid>
                             <TextBlock Text="{Binding ValidationMessage}" Foreground="{DynamicResource Ink}" Margin="0,8,0,0" TextWrapping="Wrap">
@@ -347,7 +339,7 @@
                         </StackPanel>
                     </ScrollViewer>
 
-                    <Border Grid.Row="1" Background="{DynamicResource {x:Static SystemColors.InfoBrushKey}}" CornerRadius="5" Padding="10" Margin="0,10,0,0"
+                    <Border Grid.Row="1" Background="{DynamicResource {x:Static SystemColors.InfoBrushKey}}" Padding="10" Margin="0,10,0,0"
                             Visibility="{Binding HasPendingOperation, Converter={StaticResource BooleanToVisibility}}">
                         <StackPanel>
                             <controls:LiveRegionTextBlock Text="{Binding OperationMessage}"
@@ -358,7 +350,7 @@
                                     AutomationProperties.AutomationId="RetryButton" />
                         </StackPanel>
                     </Border>
-                    <Border Grid.Row="1" Background="{DynamicResource {x:Static SystemColors.InfoBrushKey}}" CornerRadius="5" Padding="10" Margin="0,10,0,0"
+                    <Border Grid.Row="1" Background="{DynamicResource {x:Static SystemColors.InfoBrushKey}}" Padding="10" Margin="0,10,0,0"
                             Visibility="{Binding HasRecoveryError, Converter={StaticResource BooleanToVisibility}}">
                         <TextBlock Text="저장된 요청을 읽지 못했습니다. 파일을 보존했으며 새 요청을 보낼 수 없습니다."
                                    Foreground="{DynamicResource {x:Static SystemColors.InfoTextBrushKey}}"

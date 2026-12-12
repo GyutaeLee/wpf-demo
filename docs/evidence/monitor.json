@@ -1,12 +1,12 @@
 {
   "scenario": "Monitor",
   "result": "passed",
-  "verifiedAtUtc": "2026-12-12T13:45:39.0563974Z",
+  "verifiedAtUtc": "2026-12-12T14:43:17.8908462Z",
   "evidence": {
-    "reconnected": true,
-    "offlineEvaluationSuspended": true,
     "failedCasesBlocked": true,
-    "alarmRaisedAndCleared": true,
-    "equalityRuleBlocked": true
+    "reconnected": true,
+    "equalityRuleBlocked": true,
+    "offlineEvaluationSuspended": true,
+    "alarmRaisedAndCleared": true
   }
 }

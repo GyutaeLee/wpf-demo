@@ -78,9 +78,9 @@ Windows 캡처에서 같은 장애가 어떻게 표시되는지 시간순으로 
 
 | 시각 | 화면에서 확인한 동작 |
 | --- | --- |
-| 13:45:25 | [30°C 알림 발생](screenshots/monitor-alarm.png) 직후 API를 중지하자 [마지막 조회 30°C와 판정 보류](screenshots/monitor-offline.png)가 표시됐습니다. |
-| 13:45:27 | [재연결 이력](screenshots/monitor-restored.png)에 **재연결 완료**와 **초기 판정 · 알림**이 기록됐습니다. |
-| 13:45:35 | 같은 화면에서 31°C에 온도 확인이 중지되면서 **알림 해제**가 기록됐습니다. |
+| 14:43:05 | [30°C 알림 발생](screenshots/monitor-alarm.png) 직후 API를 중지하자 14:43:06에 [마지막 조회 30°C와 판정 보류](screenshots/monitor-offline.png)가 표시됐습니다. |
+| 14:43:08 | [재연결 이력](screenshots/monitor-restored.png)에 **재연결 완료**와 **초기 판정 · 알림**이 기록됐습니다. |
+| 14:43:15 | 같은 화면에서 31°C에 온도 확인이 중지되면서 **알림 해제**가 기록됐습니다. |
 
 | 확인하려는 질문 | 확인 방법 |
 | --- | --- |
