@@ -12,6 +12,7 @@
     <Window.Resources>
         <local:UtcTimestampConverter x:Key="UtcTimestamp" />
         <Style TargetType="controls:StatusBadge">
+            <Setter Property="AutomationProperties.Name" Value="{Binding Status, RelativeSource={RelativeSource Self}}" />
             <Setter Property="Status" Value="{Binding Status}" />
             <Style.Triggers>
                 <DataTrigger Binding="{Binding DataContext.ShowLastKnownStatus, RelativeSource={RelativeSource AncestorType=Window}}" Value="True">
@@ -239,7 +240,7 @@
                                         <TextBlock Text="{Binding SelectedItem.Name}" FontSize="22" FontWeight="SemiBold" TextWrapping="Wrap" VerticalAlignment="Center" />
                                         <controls:StatusBadge Grid.Column="1" DataContext="{Binding SelectedItem}" Margin="10,0,0,0"
                                                               AutomationProperties.AutomationId="SelectedEquipmentStatus"
-                                                              AutomationProperties.Name="장비 상태" VerticalAlignment="Center" />
+                                                              VerticalAlignment="Center" />
                                     </Grid>
                                     <TextBlock Foreground="{DynamicResource MutedInk}" Margin="0,6,0,0">
                                         <Run Text="{Binding SelectedItem.Code}" /><Run Text="  ·  " /><Run Text="{Binding SelectedItem.Category}" />
