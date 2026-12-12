@@ -5,7 +5,7 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="{x:Type controls:StatusBadge}">
-                    <Border x:Name="BadgeBorder" Background="{DynamicResource {x:Static SystemColors.ControlBrushKey}}" CornerRadius="5"
+                    <Border x:Name="BadgeBorder" Background="{DynamicResource {x:Static SystemColors.ControlBrushKey}}"
                             BorderBrush="{DynamicResource {x:Static SystemColors.ActiveBorderBrushKey}}" BorderThickness="1"
                             Padding="10,4" HorizontalAlignment="Left">
                         <TextBlock x:Name="BadgeText" Text="{TemplateBinding Status}"

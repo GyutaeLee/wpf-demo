@@ -50,8 +50,8 @@ namespace WpfDemo.StructuredText
         public string EvaluationStatus => _evaluationStatus;
         public StBindings VerifiedBindings { get; private set; }
         public bool CanMonitor => VerifiedBindings != null;
-        public string MonitorHint => CanMonitor ? "현재 코드와 신호 연결로 모니터를 엽니다."
-            : "온도 알림 출력을 연결하고 저장된 사례를 모두 통과해야 합니다.";
+        public string MonitorHint => CanMonitor ? "모니터 실행 가능"
+            : "모니터 실행 조건: 온도 알림 연결 및 전 사례 통과";
         private bool CanRun => _bindings != null && _bindings.Issues.Count == 0;
 
         public string Source

@@ -7,15 +7,22 @@
         FontFamily="Malgun Gothic, Segoe UI" FontSize="14" UseLayoutRounding="True"
         WindowStartupLocation="CenterOwner" Loaded="OnLoaded" Closing="OnClosing"
         AutomationProperties.AutomationId="StEditorWindow">
-    <Grid Margin="20,16">
+    <Grid Margin="12,10">
+        <Grid.Resources>
+            <Style TargetType="TextBlock" x:Key="CellText">
+                <Setter Property="Margin" Value="5,0" />
+                <Setter Property="VerticalAlignment" Value="Center" />
+                <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+            </Style>
+        </Grid.Resources>
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" MinHeight="220" />
-            <RowDefinition Height="88" />
+            <RowDefinition Height="Auto" />
             <RowDefinition Height="190" />
         </Grid.RowDefinitions>
 
-        <DockPanel Margin="0,0,0,12">
+        <DockPanel Margin="0,0,0,8">
             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
                 <Button Content="예제 열기" Click="OpenExample" AutomationProperties.AutomationId="StOpenExample" />
                 <Button Content="프로젝트 열기" Click="OpenProject" Margin="6,0,0,0"
@@ -26,7 +33,7 @@
                         AutomationProperties.AutomationId="StSaveAs" />
             </StackPanel>
             <StackPanel>
-                <TextBlock FontSize="24" FontWeight="SemiBold" Text="{Binding ProjectName}" />
+                <TextBlock FontSize="19" FontWeight="SemiBold" Text="{Binding ProjectName}" />
                 <TextBlock FontSize="12" Foreground="{DynamicResource MutedInk}" Text="{Binding DocumentStatus}"
                            AutomationProperties.AutomationId="StDocumentStatus" />
             </StackPanel>
@@ -35,11 +42,11 @@
         <Grid Grid.Row="1">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="6*" />
-                <ColumnDefinition Width="12" />
+                <ColumnDefinition Width="10" />
                 <ColumnDefinition Width="5*" />
             </Grid.ColumnDefinitions>
             <Border Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Stroke}" BorderThickness="1"
-                    CornerRadius="6" Padding="12">
+                    Padding="9">
                 <DockPanel>
                     <TextBlock DockPanel.Dock="Top" Text="{Binding SourceFile}" FontWeight="SemiBold" Margin="0,0,0,8" />
                     <TextBox x:Name="SourceEditor" Text="{Binding Source, UpdateSourceTrigger=PropertyChanged}"
@@ -50,16 +57,15 @@
                 </DockPanel>
             </Border>
             <Border Grid.Column="2" Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Stroke}" BorderThickness="1"
-                    CornerRadius="6" Padding="12">
+                    Padding="9">
                 <DockPanel>
                     <TextBlock DockPanel.Dock="Top" Text="가상 I/O 연결" FontWeight="SemiBold" Margin="0,0,0,8" />
                     <StackPanel DockPanel.Dock="Bottom" Margin="0,10,0,0">
                         <WrapPanel>
                             <Button Content="가상 입력 가져오기" Command="{Binding FetchSnapshotCommand}" Margin="0,0,6,0"
                                     AutomationProperties.AutomationId="StFetchSnapshot" />
-                            <Button Content="실시간 모니터" Click="OpenMonitor" IsEnabled="{Binding CanMonitor}"
-                                    Style="{StaticResource PrimaryButton}" ToolTipService.ShowOnDisabled="True"
-                                    ToolTip="{Binding MonitorHint}" AutomationProperties.AutomationId="StMonitor" />
+                            <Button Content="스냅샷 실행" Command="{Binding RunSnapshotCommand}"
+                                    AutomationProperties.AutomationId="StRunSnapshot" />
                         </WrapPanel>
                         <controls:LiveRegionTextBlock Text="{Binding SnapshotStatus}" TextWrapping="Wrap" Margin="0,5,0,0"
                                                       AutomationProperties.AutomationId="StSnapshotStatus" />
@@ -70,17 +76,26 @@
                               Foreground="{DynamicResource Ink}" BorderBrush="{DynamicResource Stroke}"
                               AutomationProperties.AutomationId="StMappings" AutomationProperties.Name="가상 신호 연결">
                         <DataGrid.Columns>
-                            <DataGridTextColumn Header="신호 ID" Binding="{Binding SignalId, UpdateSourceTrigger=PropertyChanged}" Width="1.5*" />
-                            <DataGridTextColumn Header="방향" Binding="{Binding Direction}" IsReadOnly="True" Width="48" />
-                            <DataGridTextColumn Header="타입" Binding="{Binding Type}" IsReadOnly="True" Width="48" />
-                            <DataGridTextColumn Header="ST 변수" Binding="{Binding Symbol, UpdateSourceTrigger=PropertyChanged}" Width="*" />
+                            <DataGridTextColumn ElementStyle="{StaticResource CellText}" Header="신호 ID" Binding="{Binding SignalId, UpdateSourceTrigger=PropertyChanged}" Width="1.5*" />
+                            <DataGridTextColumn ElementStyle="{StaticResource CellText}" Header="방향" Binding="{Binding Direction}" IsReadOnly="True" Width="48" />
+                            <DataGridTextColumn ElementStyle="{StaticResource CellText}" Header="타입" Binding="{Binding Type}" IsReadOnly="True" Width="48" />
+                            <DataGridTextColumn ElementStyle="{StaticResource CellText}" Header="ST 변수" Binding="{Binding Symbol, UpdateSourceTrigger=PropertyChanged}" Width="*" />
                         </DataGrid.Columns>
                     </DataGrid>
                 </DockPanel>
             </Border>
         </Grid>
 
-        <DockPanel Grid.Row="2" Margin="0,10,0,0">
+        <DockPanel Grid.Row="2" Margin="0,8,0,0" MaxHeight="88">
+            <DockPanel.Style>
+                <Style TargetType="DockPanel">
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding Diagnostics.Count}" Value="0">
+                            <Setter Property="Visibility" Value="Collapsed" />
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </DockPanel.Style>
             <TextBlock DockPanel.Dock="Top" Text="진단" FontWeight="SemiBold" Margin="0,0,0,4" />
             <ListBox ItemsSource="{Binding Diagnostics}" Background="{DynamicResource Surface}"
                      BorderBrush="{DynamicResource Stroke}" AutomationProperties.Name="프로젝트 진단">
@@ -103,24 +118,38 @@
             <DockPanel DockPanel.Dock="Top" Margin="0,0,0,5">
                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
                     <Button Content="저장된 사례 실행" Command="{Binding RunCasesCommand}" AutomationProperties.AutomationId="StRunCases" />
-                    <Button Content="스냅샷 실행" Command="{Binding RunSnapshotCommand}" Margin="6,0,0,0"
-                            AutomationProperties.AutomationId="StRunSnapshot" />
+                    <Button Content="실시간 모니터" Click="OpenMonitor" Margin="6,0,0,0" IsEnabled="{Binding CanMonitor}"
+                            Style="{StaticResource PrimaryButton}" ToolTipService.ShowOnDisabled="True"
+                            ToolTip="{Binding MonitorHint}" AutomationProperties.AutomationId="StMonitor" />
                 </StackPanel>
-                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                <DockPanel VerticalAlignment="Center">
                     <TextBlock Text="평가 결과" FontWeight="SemiBold" Margin="0,0,12,0" />
                     <controls:LiveRegionTextBlock Text="{Binding EvaluationStatus}" AutomationProperties.AutomationId="StEvaluationStatus" />
-                </StackPanel>
+                    <TextBlock Text="{Binding MonitorHint}" HorizontalAlignment="Right" Foreground="{DynamicResource MutedInk}"
+                               FontSize="12" Margin="10,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                </DockPanel>
             </DockPanel>
             <DataGrid ItemsSource="{Binding Results}" IsReadOnly="True" AutoGenerateColumns="False" HeadersVisibility="Column"
                       CanUserSortColumns="False" GridLinesVisibility="Horizontal" Background="{DynamicResource Surface}"
                       Foreground="{DynamicResource Ink}" BorderBrush="{DynamicResource Stroke}"
                       AutomationProperties.AutomationId="StResults" AutomationProperties.Name="입력과 계산값 비교">
+                <DataGrid.RowStyle>
+                    <Style TargetType="DataGridRow">
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding Status}" Value="실패">
+                                <Setter Property="Background" Value="{DynamicResource {x:Static SystemColors.InfoBrushKey}}" />
+                                <Setter Property="Foreground" Value="{DynamicResource {x:Static SystemColors.InfoTextBrushKey}}" />
+                                <Setter Property="FontWeight" Value="SemiBold" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </DataGrid.RowStyle>
                 <DataGrid.Columns>
-                    <DataGridTextColumn Header="입력 출처" Binding="{Binding Name}" Width="100" />
-                    <DataGridTextColumn Header="입력" Binding="{Binding Inputs}" Width="2*" />
-                    <DataGridTextColumn Header="계산값" Binding="{Binding Actual}" Width="*" />
-                    <DataGridTextColumn Header="기대값" Binding="{Binding Expected}" Width="*" />
-                    <DataGridTextColumn Header="결과" Binding="{Binding Status}" Width="*" />
+                    <DataGridTextColumn ElementStyle="{StaticResource CellText}" Header="입력 출처" Binding="{Binding Name}" Width="100" />
+                    <DataGridTextColumn ElementStyle="{StaticResource CellText}" Header="입력" Binding="{Binding Inputs}" Width="2*" />
+                    <DataGridTextColumn ElementStyle="{StaticResource CellText}" Header="계산값" Binding="{Binding Actual}" Width="*" />
+                    <DataGridTextColumn ElementStyle="{StaticResource CellText}" Header="기대값" Binding="{Binding Expected}" Width="*" />
+                    <DataGridTextColumn ElementStyle="{StaticResource CellText}" Header="결과" Binding="{Binding Status}" Width="*" />
                 </DataGrid.Columns>
             </DataGrid>
         </DockPanel>
