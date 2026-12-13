@@ -24,9 +24,15 @@ API는 `http://127.0.0.1:5187`에서 실행됩니다. API에는 런타임이 포
 
 README의 두 GIF는 위 실행에서 캡처한 화면을 각각 네 장씩 묶었습니다. 상단의 순서와 설명은 GIF에만 표시됩니다. [대여 복구 화면](scenarios.md#대여-복구-화면)과 [요청 기록](evidence/lost-response.json)도 같은 실행에서 가져왔습니다.
 
+## PR 자동 검증
+
+PR을 열거나 다시 열 때, 새 커밋을 푸시할 때 [PR checks](../.github/workflows/pr.yml)가 실행됩니다. 같은 PR에서 진행 중인 이전 검사는 취소됩니다.
+
+PR의 **Checks** 탭에서 Windows에서 실행한 ViewModel·API 테스트와 WPF Release 빌드 결과를 확인합니다. 화면 동작이나 성능을 확인하려면 아래 수동 워크플로에서 PR 브랜치를 선택합니다.
+
 ## GitHub Actions에서 Windows 화면 보기
 
-Windows 워크플로는 수동 실행합니다. [Windows workflow](https://github.com/GyutaeLee/wpf-demo/actions/workflows/windows.yml)에서 `Run workflow`를 눌러 검증할 브랜치를 선택합니다. `All`은 UI 시나리오 8개를 실행합니다. 편집기만 확인할 때는 `StructuredText`, 실시간 알림과 재연결만 확인할 때는 `Monitor`를 선택합니다. 모두 WPF 빌드와 자동 테스트를 실행합니다.
+[Windows workflow](https://github.com/GyutaeLee/wpf-demo/actions/workflows/windows.yml)에서 `Run workflow`를 눌러 검증할 브랜치를 선택합니다. `All`은 UI 시나리오 8개를 실행하고 대용량 데이터 조회 성능도 측정합니다. 편집기만 확인할 때는 `StructuredText`, 실시간 알림과 재연결만 확인할 때는 `Monitor`를 선택합니다. 모두 WPF 빌드와 자동 테스트를 실행합니다.
 
 실행 결과 페이지에서 `wpf-demo-windows` 아티팩트를 내려받습니다. 실행 ZIP, 테스트 결과, 시나리오별 `runs` 폴더가 들어 있습니다. 시나리오 폴더에는 PNG 캡처와 `result.json`이 있으며, 대여 시나리오의 녹화는 MP4로 저장합니다. 아티팩트는 해당 Actions 실행에 연결됩니다. 아티팩트는 기본 90일 보관되며 저장소 설정에 따라 기간이 달라질 수 있습니다. [GitHub 보관 안내](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/remove-workflow-artifacts)
 
