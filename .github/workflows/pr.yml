@@ -15,7 +15,7 @@ jobs:
     name: ViewModel and API tests + WPF build
     runs-on: windows-2025-vs2026
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
       - uses: ./.github/actions/windows-check
