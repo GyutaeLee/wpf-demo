@@ -16,7 +16,7 @@ jobs:
   windows:
     runs-on: windows-2025-vs2026
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: ./.github/actions/windows-check
 
       - name: Publish local API for Windows x64
@@ -79,7 +79,7 @@ jobs:
 
       - name: Upload screenshots, recordings, test results, and runnable files
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: wpf-demo-windows
           path: artifacts/
